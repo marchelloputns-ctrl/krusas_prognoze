@@ -104,12 +104,11 @@ function renderRadar(){
 function refreshRadarAge(){if(radar){renderRadar();updateCombined()}}
 setInterval(refreshRadarAge,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshRadarAge()});
 async function loadRadar(){
- const endpoint=document.querySelector('meta[name="radar-endpoint"]')?.content;
- if(!endpoint)return;
  const loc=location(),seq=++radarSeq;radarAbort?.abort();const controller=new AbortController();radarAbort=controller;const timer=setTimeout(()=>controller.abort(),55000);radar=null;radarError=null;
  for(const id of ['radarTime','radarFetched','radarAge','radarGrid','radarAccess'])$(id).textContent='—';$('radarDownload').hidden=true;$('radarSep').hidden=true;$('radarRefresh').disabled=true;state('radarStatus',`Ielādē radara novērojumu: ${loc.name}…`);renderRadar();updateCombined();
  try{
-  const result=await jsonFetch(endpoint+'?'+new URLSearchParams({lat:loc.lat,lon:loc.lon}),controller.signal);if(seq!==radarSeq)return;
+  const {readPublishedRadar}=await import('./radar-client.mjs');
+  const result=await readPublishedRadar(loc.lat,loc.lon,controller.signal);if(seq!==radarSeq)return;
   radar={...result,location:loc};renderRadar();if(radar.fileUrl){$('radarDownload').href=radar.fileUrl;$('radarDownload').hidden=false;$('radarSep').hidden=false}
  }catch(e){if(seq!==radarSeq)return;radarError=e.name==='AbortError'?'Radara avots neatbildēja laikā. Mēģini vēlreiz.':e.message;state('radarStatus',`Radara dati nav pieejami: ${radarError}`,'error');$('radarDetail').textContent='GFS prognoze darbojas neatkarīgi no radara avota.';renderRadar()}
  finally{clearTimeout(timer);if(seq===radarSeq){$('radarRefresh').disabled=false;updateCombined()}}
