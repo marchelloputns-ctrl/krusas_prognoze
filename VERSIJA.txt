@@ -1,4 +1,0 @@
-Publicētā vietne: https://krusas-risks-latvija.marchello-putns.chatgpt.site
-Vietnes versija: 5
-Pirmkoda Git revīzija: cdfac69b459a914fa9bd7fa9806787bfc4038047
-Eksportēts: 2026-10-27
