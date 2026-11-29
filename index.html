@@ -1,7 +1,20 @@
 <!doctype html>
 <html lang="lv">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="
+  default-src 'none';
+  script-src 'self';
+  style-src 'self';
+  style-src-attr 'none';
+  img-src 'self' data: https://tile.openstreetmap.org;
+  connect-src https://api.open-meteo.com
+              https://geocoding-api.open-meteo.com
+              https://single-runs-api.open-meteo.com;
+  base-uri 'none';
+  form-action 'none';
+">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#081c2b"><title>Krusas risks · Karte un prognoze</title>
 <meta name="description" content="Izvēlies vietu kartē un apskati 48 stundu krusas riska prognozi, riska faktorus un datu avotus.">
 <link rel="stylesheet" href="./vendor/leaflet/leaflet.css"><link rel="stylesheet" href="./styles.css">
