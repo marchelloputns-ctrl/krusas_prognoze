@@ -43,6 +43,7 @@ function placeholderMetrics(){
 function resetForecast(){forecast=null;comparisonModels=null;compareSeq++;$('comparison').replaceChildren();$('score').textContent='—';$('category').textContent='Ielādē datus…';$('needle').hidden=true;$('resultTime').textContent='—';$('factorTime').textContent='—';$('gridMeta').textContent='—';placeholderMetrics();$('bars').replaceChildren();$('start').textContent='—';$('end').textContent='—';$('export').disabled=true;$('compare').disabled=true;$('liRaw').hidden=true;$('liAudit').textContent='—';updateCombined()}
 function selectHour(i){
  if(!forecast)return;selected=i;
+ const r=forecast.rows[i];
  $('chartBadge').textContent = 'Izvēlētā stunda: ' + stamp(r.time);
  const time=stamp(r.time)+' · Latvijas laiks';
  $('resultTime').textContent=time;$('factorTime').textContent='Prognozes stunda: '+time;$('score').textContent=r.complete?r.score:'—';
