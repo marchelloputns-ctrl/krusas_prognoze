@@ -631,11 +631,6 @@ input,select {
   gap: 12px;
 }
 
-.riskHeader h2 {
-  margin-top: 4px;
-  font-size: 23px;
-}
-
 .badge {
   display: inline-block;
   background: #24334a;
@@ -1210,10 +1205,6 @@ footer {
 
   .risk strong {
     font-size: 60px;
-  }
-
-  .riskHeader h2 {
-    font-size: 21px;
   }
 
   .factorGrid {
