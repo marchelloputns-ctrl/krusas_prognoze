@@ -1,10 +1,10 @@
-import {mkdir,writeFile} from 'node:fs/promises';
+import {appendFile,mkdir,writeFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {fromArrayBuffer} from 'geotiff';
 import {build} from 'vite';
 import {
- MAX_RADAR_FILE_BYTES,dateFromMetadata,getRadarCatalog,projectionFor,radarImageMetadata,recentRadarSlots,
+ MAX_RADAR_FILE_BYTES,RADAR_FRESH_MS,dateFromMetadata,getRadarCatalog,projectionFor,radarImageMetadata,recentRadarSlots,
 } from '../lib/radar.mjs';
 
 const pagesOrigin='https://marchelloputns-ctrl.github.io';
@@ -56,6 +56,10 @@ try{
 const slots=recentRadarSlots(catalog?.urls??[]);
 const frames=(await Promise.all(slots.map(slot=>publishSlot(slot,radarDirectory,catalog.url)))).filter(Boolean);
 await writeFile(join(radarDirectory,'latest.json'),JSON.stringify({...frames[0],frames})+'\n');
+if(process.env.GITHUB_OUTPUT){
+ const hasFreshRadar=frames.some(frame=>Date.now()-Date.parse(frame.observedAt)<=RADAR_FRESH_MS);
+ await appendFile(process.env.GITHUB_OUTPUT,`has_fresh_radar=${hasFreshRadar}\n`);
+}
 
 await build({
  configFile:false,

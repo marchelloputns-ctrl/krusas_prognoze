@@ -27,6 +27,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    outputs:
+      has_fresh_radar: ${{ steps.prepare.outputs.has_fresh_radar }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -44,6 +46,7 @@ jobs:
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Copy page source and prepare radar
+        id: prepare
         run: |
           set -euo pipefail
           mkdir -p _site
@@ -54,7 +57,7 @@ jobs:
           path: _site
 
   deploy:
-    if: ${{ !inputs.verify_only }}
+    if: ${{ !inputs.verify_only && (github.event_name != 'schedule' || needs.build.outputs.has_fresh_radar == 'true') }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 8
