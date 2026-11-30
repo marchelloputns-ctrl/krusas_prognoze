@@ -28,7 +28,7 @@ async function convertOdim(body,observedAt,provider='opera'){
 
 async function publishKaia(candidate,radarDirectory){
  try{
-  const response=await fetch(candidate.sourceUrl,{redirect:'error',signal:AbortSignal.timeout(15_000)});
+  const response=await fetch(candidate.sourceUrl,{headers:{Origin:pagesOrigin},redirect:'error',signal:AbortSignal.timeout(15_000)});
   if(!response.ok)throw Error(`KAIA HTTP ${response.status}.`);
   const source=await response.arrayBuffer();
   if(!source.byteLength||source.byteLength>3*MAX_RADAR_FILE_BYTES)throw Error('Nederīgs KAIA kadra izmērs.');
@@ -39,7 +39,7 @@ async function publishKaia(candidate,radarDirectory){
   const valmiera=await sampleImage(image,57.54,25.43);
   const asset='kaia-'+observedAt.replace(/[-:]/g,'').slice(0,15)+'.tiff';
   await writeFile(join(radarDirectory,asset),Buffer.from(body));
-  console.log(`${meta.prodname} ${observedAt} · Jaunmārupe: ${status} ${dbz??''} · Valmiera: ${valmiera.status} ${valmiera.dbz??''}`);
+  console.log(`${meta.prodname} ${observedAt} · Jaunmārupe: ${status} ${dbz??''} · Valmiera: ${valmiera.status} ${valmiera.dbz??''} · CORS ${response.headers.get('access-control-allow-origin')??'absent'}`);
   return {asset,observedAt,provider:'kaia',sourceUrl:candidate.sourceUrl,catalogUrl:kaiaCatalogUrl};
  }catch(error){
   console.warn(`KAIA ${candidate.observedAt}: ${error.message}`);
@@ -97,6 +97,13 @@ const slots=recentRadarSlots(catalog?.urls??[]);
 const isFresh=frame=>Date.now()-Date.parse(frame.observedAt)<=RADAR_FRESH_MS;
 let frames=(await Promise.all(slots.map(slot=>publishSlot(slot,radarDirectory,catalog.url)))).filter(Boolean);
 if(!frames.some(isFresh)){
+ try{
+  const preflight=await fetch(kaiaCatalogUrl,{method:'OPTIONS',headers:{
+   Origin:pagesOrigin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type',
+  },signal:AbortSignal.timeout(5000)});
+  console.log(`KAIA catalogue CORS: HTTP ${preflight.status} · origin ${preflight.headers.get('access-control-allow-origin')??'absent'} · methods ${preflight.headers.get('access-control-allow-methods')??'absent'}`);
+ }catch(error){console.warn('KAIA CORS check: '+error.message);}
+
  for(const phenomenon of ['VOL','CAP']){
   try{
    const reserve=await getKaiaFrames(Date.now(),phenomenon);
