@@ -13,7 +13,7 @@ let forecastAbort=null,radarAbort=null,searchAbort=null,comparisonModels=null;
 let nextRadarRefresh=0;
 let radarHistory=null,historyRequest=null,radarSelection=null;
 const isRadarChart=()=>$('chartMetric').value==='dbz';
-const radarClient=()=>import('./radar-client.mjs?v=radar-series-1');
+const radarClient=()=>import('./radar-client.mjs?v=odim-1');
 const reserveClient=()=>import('./rainviewer.mjs');
 const hasOperaValue=frame=>['ok','undetect'].includes(frame?.status);
 const isRecentFrame=frame=>Date.now()-Date.parse(frame?.observedAt)<=30*60_000;
