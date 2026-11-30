@@ -1,4 +1,4 @@
-import {MODEL_VERSION,FORECAST_WEIGHTS,FORECAST_MAX,RADAR_MAX,COMBINED_MAX,forecastUrl,parseForecast,riskLevel,riskLabel,radarPoints,combineRadar} from './model.mjs?v=radar-series-1';
+import {MODEL_VERSION,FORECAST_WEIGHTS,FORECAST_MAX,RADAR_MAX,COMBINED_MAX,forecastUrl,parseForecast,riskLevel,riskLabel,radarPoints,combineRadar} from './model.mjs?v=odim-2';
 const $=id=>document.getElementById(id);
 const formatter=new Intl.DateTimeFormat('lv-LV',{timeZone:'Europe/Riga',timeZoneName:'shortOffset',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 const stamp=t=>t&&Number.isFinite(new Date(t).getTime())?formatter.format(new Date(t)):'—';
@@ -13,7 +13,7 @@ let forecastAbort=null,radarAbort=null,searchAbort=null,comparisonModels=null;
 let nextRadarRefresh=0;
 let radarHistory=null,historyRequest=null,radarSelection=null;
 const isRadarChart=()=>$('chartMetric').value==='dbz';
-const radarClient=()=>import('./radar-client.mjs?v=odim-1');
+const radarClient=()=>import('./radar-client.mjs?v=odim-2');
 const reserveClient=()=>import('./rainviewer.mjs');
 const hasOperaValue=frame=>['ok','undetect'].includes(frame?.status);
 const isRecentFrame=frame=>Date.now()-Date.parse(frame?.observedAt)<=30*60_000;
@@ -133,7 +133,8 @@ function updateChartSelection(rows=seriesRows()){
 function drawChart(){
  const metric=$('chartMetric').value;
  const rows=seriesRows(),isRadar=metric==='dbz';
- const source=radarHistory?.frames.some(frame=>frame.status==='alternate')?'RainViewer rezerves kartes':'OPERA novērojumi';
+ const first=radarHistory?.frames[0];
+ const source=first?.status==='alternate'?'RainViewer rezerves kartes':first?.provider==='kaia'?'Sürgavere (KAIA) novērojumi':'OPERA novērojumi';
  $('chartHelp').textContent=isRadar
   ?`${source} pēdējā stundā. Klikšķini uz stabiņa, lai apskatītu kadra vērtību.`
   :'Klikšķini uz stabiņa, lai fiksētu prognozes stundu. Laiki attēloti Latvijas laika joslā.';
@@ -233,7 +234,7 @@ async function loadForecast(run=null){
 function updateCombined(){
  const result=combineRadar(radar,forecast);
  $('combined').textContent=result.score??'—';
- $('observedTime').textContent=stamp(radar?.status==='alternate'?null:radar?.observedAt);
+ $('observedTime').textContent=stamp(radar?.status==='alternate'||radar?.provider==='kaia'?null:radar?.observedAt);
  $('matchedTime').textContent=stamp(result.forecastTime);
  $('combinedNote').textContent=result.score===null?result.reason:`${riskLabel(result.score)} risks`;
  $('radarBreakdownNote').textContent=result.score===null?`${result.reason} Summa līdz ${COMBINED_MAX} punktiem nav pieejama.`:`${result.row.score} GFS un ${result.extra} OPERA punkti · kopā ${result.score} / ${COMBINED_MAX}.`;
@@ -260,18 +261,25 @@ function renderRadar(){
   state('radarStatus',message,'warning');
   return;
  }
- $('radarSource').textContent=radar.access?.startsWith('Tiešā')?'EUMETNET OPERA · ORD rezerve':'EUMETNET OPERA';
+ const kaia=radar.provider==='kaia';
+ $('radarSource').textContent=kaia?'Sürgavere · KAIA':radar.access?.startsWith('Tiešā')?'EUMETNET OPERA · ORD rezerve':'EUMETNET OPERA';
  const age=(Date.now()-Date.parse(radar.observedAt))/60000,fresh=Number.isFinite(age)&&age<=30&&age>=-5,valid=['ok','undetect'].includes(radar.status);
- $('radarAge').textContent=Number.isFinite(age)?`${Math.max(0,Math.round(age))} min`:'—';$('radarFetched').textContent=stamp(radar.fetchedAt);$('radarTime').textContent=radar.observedAt?stamp(radar.observedAt)+' · novērojums':'—';$('radarGrid').textContent=radar.resolution?`${Math.round(radar.resolution)} m · OPERA`:'—';$('radarAccess').textContent=radar.access||'EUMETNET OPERA';
+ $('radarAge').textContent=Number.isFinite(age)?`${Math.max(0,Math.round(age))} min`:'—';$('radarFetched').textContent=stamp(radar.fetchedAt);$('radarTime').textContent=radar.observedAt?stamp(radar.observedAt)+' · novērojums':'—';$('radarGrid').textContent=radar.resolution?`${Math.round(radar.resolution)} m · ${kaia?'Sürgavere':'OPERA'}`:'—';$('radarAccess').textContent=radar.access||'EUMETNET OPERA';
  $('dbz').textContent=radar.status==='ok'?display(radar.dbz,'dBZ',1):radar.status==='undetect'?'0 dBZ':radar.status==='outside'?'Ārpus pārklājuma':radar.status==='stale'?'Nav svaiga kadra':'Nav derīga pikseļa';
  const points=radarPoints(radar);
  const outdated=radar.status==='stale'||(valid&&!fresh);
- $('radarPoint').textContent=outdated?'Kadrs novecojis':points===null?'Nav aktuāla vērtējuma':`${points?'+':''}${points} radara punkti`;
+ $('radarPoint').textContent=outdated?'Kadrs novecojis':kaia?'Rezerves mērījums':points===null?'Nav aktuāla vērtējuma':`${points?'+':''}${points} radara punkti`;
  $('radarPoint').className='point'+(points?'':' no');
  if(radar.status==='stale'){
   const message='Publicētais OPERA kadrs ir vecāks par 30 minūtēm. Rezerves piekļuvē svaigu kadru neizdevās nolasīt.';
   $('radarDetail').textContent=message;
   state('radarStatus',message,'warning');
+  return;
+ }
+ if(kaia&&valid){
+  const message=radar.status==='undetect'?'Sürgavere radarā signāls zem noteikšanas sliekšņa. Kartītē to attēlo kā 0 dBZ.':'Skaitliska atstarojamība no Sürgavere radara DBZH faila.';
+  $('radarDetail').textContent=message;
+  state('radarStatus',message,fresh?'ok':'warning');
   return;
  }
  const descriptions={outside:'Izvēlētais punkts ir ārpus šī Eiropas OPERA kompozīta režģa. GFS prognoze pieejama globāli; radara vērtējuma šeit nav.',nodata:'Šī kadra pikselī nav derīgu datu. Tas nav secinājums par nokrišņu vai krusas neesamību.',undetect:'Signāls zem noteikšanas sliekšņa. Kartītē tas attēlots kā 0 dBZ; avota datos precīza skaitliska vērtība nav dota. Kritērijs >55 dBZ nav izpildīts.',ok:'Maksimālā atstarojamība izvēlētās vietas pikselī. Virs 55 dBZ: +2 punkti novērojuma laika vērtējumam.'};
