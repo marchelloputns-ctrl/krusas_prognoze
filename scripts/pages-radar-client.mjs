@@ -28,10 +28,14 @@ async function latestFrame(refresh=false){
 
 async function readFrame(frame,lat,lon,signal){
  const age=Date.now()-Date.parse(frame.observedAt);
- if(age>maxFrameAgeMs||age< -5*60_000)throw Error('GitHub Pages pašlaik nav svaiga OPERA kadra.');
+ const provenance={fileUrl:frame.sourceUrl,catalogUrl:frame.catalogUrl,access:'GitHub Pages · OPERA kadrs'};
+ if(!Number.isFinite(age)||age< -5*60_000)throw Error('Publicētā OPERA kadra laiks nav derīgs.');
+ if(age>maxFrameAgeMs){
+  return {...provenance,status:'stale',dbz:null,observedAt:frame.observedAt,fetchedAt:new Date().toISOString(),latitude:lat,longitude:lon};
+ }
  const result=await readRadarFrame(new URL(frame.asset,radarDirectory).href,lat,lon,signal);
  if(result.observedAt!==frame.observedAt)throw Error('OPERA faila novērojuma laiks neatbilst katalogam.');
- return {...result,fileUrl:frame.sourceUrl,catalogUrl:frame.catalogUrl,access:'GitHub Pages · jaunākais OPERA kadrs'};
+ return {...result,...provenance};
 }
 
 export async function readPublishedRadar(lat,lon,signal){

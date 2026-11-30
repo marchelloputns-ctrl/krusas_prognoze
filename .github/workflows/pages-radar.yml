@@ -2,7 +2,13 @@ name: Build GitHub Pages with OPERA radar
 
 on:
   schedule:
-    - cron: '7,22,37,52 * * * *'
+    - cron: '9/15 * * * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/pages-radar.yml'
+      - 'scripts/pages-radar*.mjs'
+      - 'lib/radar.mjs'
   workflow_dispatch:
     inputs:
       verify_only:
