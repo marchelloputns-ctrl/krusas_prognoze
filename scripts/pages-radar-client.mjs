@@ -59,7 +59,7 @@ async function sampleSlot(slot,lat,lon,signal){
 
 async function directSlots(){
  const catalog=await getRadarCatalog();
- return recentRadarSlots(catalog.urls).map(slot=>({...slot,catalogUrl:catalog.url}));
+ return recentRadarSlots(catalog.urls.filter(url=>url.endsWith('.tiff'))).map(slot=>({...slot,catalogUrl:catalog.url}));
 }
 
 export async function readPublishedRadar(lat,lon,signal){

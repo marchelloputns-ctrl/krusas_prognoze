@@ -8,6 +8,7 @@ on:
     paths:
       - '.github/workflows/pages-radar.yml'
       - 'scripts/pages-radar*.mjs'
+      - 'scripts/pages-radar-odim.py'
       - 'lib/radar.mjs'
   workflow_dispatch:
     inputs:
@@ -45,6 +46,10 @@ jobs:
           cache: pnpm
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Install ODIM raster reader
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-gdal
       - name: Copy page source and prepare radar
         id: prepare
         run: |
