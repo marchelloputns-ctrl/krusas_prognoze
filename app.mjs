@@ -9,6 +9,7 @@ const coords=loc=>`${Math.abs(loc.lat).toFixed(4)}° ${loc.lat<0?'S':'N'} · ${M
 let place={lat:56.889,lon:23.958,name:'Jaunmārupe'},mapModule=null;
 let forecast=null,radar=null,radarError=null,selected=0,forecastSeq=0,radarSeq=0,compareSeq=0,searchSeq=0;
 let forecastAbort=null,radarAbort=null,searchAbort=null,comparisonModels=null;
+let nextRadarRefresh=0;
 function location(){return {...place}}
 function state(id,text,kind=''){const e=$(id);e.textContent=text;e.classList.remove('error','warning','ok');if(kind)e.classList.add(kind)}
 function validLocation(loc){return Number.isFinite(loc.lat)&&Number.isFinite(loc.lon)&&loc.lat>=-90&&loc.lat<=90&&loc.lon>=-180&&loc.lon<=180}
@@ -96,14 +97,27 @@ function renderRadar(){
  const age=(Date.now()-Date.parse(radar.observedAt))/60000,fresh=Number.isFinite(age)&&age<=30&&age>=-5,valid=['ok','undetect'].includes(radar.status);
  $('radarAge').textContent=Number.isFinite(age)?`${Math.max(0,Math.round(age))} min`:'—';$('radarFetched').textContent=stamp(radar.fetchedAt);$('radarTime').textContent=radar.observedAt?stamp(radar.observedAt)+' · novērojums':'—';$('radarGrid').textContent=radar.resolution?`${Math.round(radar.resolution)} m · OPERA`:'—';$('radarAccess').textContent=radar.access||'EUMETNET OPERA';
  $('dbz').textContent=radar.status==='ok'?display(radar.dbz,'dBZ',1):radar.status==='undetect'?'0 dBZ':radar.status==='outside'?'Ārpus pārklājuma':'Nav datu';
- const points=valid&&fresh?(radar.status==='ok'&&radar.dbz>55?2:0):null;$('radarPoint').textContent=points===null?'Nav aktuāla vērtējuma':`${points?'+':''}${points} radara punkti`;$('radarPoint').className='point'+(points?'':' no');
+ const points=valid&&fresh?(radar.status==='ok'&&radar.dbz>55?2:0):null;
+ const outdated=radar.status==='stale'||(valid&&!fresh);
+ $('radarPoint').textContent=outdated?'Kadrs novecojis':points===null?'Nav aktuāla vērtējuma':`${points?'+':''}${points} radara punkti`;
+ $('radarPoint').className='point'+(points?'':' no');
+ if(radar.status==='stale'){
+  const message='Pēdējais GitHub Pages publicētais OPERA kadrs ir vecāks par 90 minūtēm.';
+  $('radarDetail').textContent=message;
+  state('radarStatus',message,'warning');
+  return;
+ }
  const descriptions={outside:'Izvēlētais punkts ir ārpus šī Eiropas OPERA kompozīta režģa. GFS prognoze pieejama globāli; radara vērtējuma šeit nav.',nodata:'Šī kadra pikselī nav derīgu datu. Tas nav secinājums par nokrišņu vai krusas neesamību.',undetect:'Signāls zem noteikšanas sliekšņa. Kartītē tas attēlots kā 0 dBZ; avota datos precīza skaitliska vērtība nav dota. Kritērijs >55 dBZ nav izpildīts.',ok:'Maksimālā atstarojamība izvēlētās vietas pikselī. Virs 55 dBZ: +2 punkti novērojuma laika vērtējumam.'};
  $('radarDetail').textContent=descriptions[radar.status]||'Nav nolasāma radara pikseļa.';
  state('radarStatus',!valid?descriptions[radar.status]:!fresh?'Radara kadrs ir novecojis — atjauno datus.':`Radara dati saņemti · ${radar.location.name} · ${Math.max(0,Math.round(age))} min vecs kadrs`,valid&&fresh?'ok':'warning');
 }
-function refreshRadarAge(){if(radar){renderRadar();updateCombined()}}
+function refreshRadarAge(){
+ if(radar){renderRadar();updateCombined()}
+ if(!document.hidden&&!radarAbort&&Date.now()>=nextRadarRefresh)loadRadar();
+}
 setInterval(refreshRadarAge,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshRadarAge()});
 async function loadRadar(){
+ nextRadarRefresh=Date.now()+5*60_000;
  const loc=location(),seq=++radarSeq;radarAbort?.abort();const controller=new AbortController();radarAbort=controller;const timer=setTimeout(()=>controller.abort(),55000);radar=null;radarError=null;
  for(const id of ['radarTime','radarFetched','radarAge','radarGrid','radarAccess'])$(id).textContent='—';$('radarDownload').hidden=true;$('radarSep').hidden=true;$('radarRefresh').disabled=true;state('radarStatus',`Ielādē radara novērojumu: ${loc.name}…`);renderRadar();updateCombined();
  try{
@@ -111,7 +125,7 @@ async function loadRadar(){
   const result=await readPublishedRadar(loc.lat,loc.lon,controller.signal);if(seq!==radarSeq)return;
   radar={...result,location:loc};renderRadar();if(radar.fileUrl){$('radarDownload').href=radar.fileUrl;$('radarDownload').hidden=false;$('radarSep').hidden=false}
  }catch(e){if(seq!==radarSeq)return;radarError=e.name==='AbortError'?'Radara avots neatbildēja laikā. Mēģini vēlreiz.':e.message;state('radarStatus',`Radara dati nav pieejami: ${radarError}`,'error');$('radarDetail').textContent='GFS prognoze darbojas neatkarīgi no radara avota.';renderRadar()}
- finally{clearTimeout(timer);if(seq===radarSeq){$('radarRefresh').disabled=false;updateCombined()}}
+ finally{clearTimeout(timer);if(seq===radarSeq){radarAbort=null;$('radarRefresh').disabled=false;updateCombined()}}
 }
 function renderComparison(){
  if(!forecast||!comparisonModels)return;const r=forecast.rows[selected],root=$('comparison');root.replaceChildren();const table=document.createElement('table'),head=document.createElement('thead');head.innerHTML='<tr><th>Modelis</th><th>CAPE</th><th>LI</th><th>0 °C līnija</th><th>Vēja grieziens</th><th>Punkti</th></tr>';table.append(head);const body=document.createElement('tbody');
