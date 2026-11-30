@@ -21,31 +21,49 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#081c2b"><title>Krusas risks · Karte un prognoze</title>
 <meta name="description" content="Izvēlies vietu kartē un apskati 48 stundu krusas riska prognozi, riska faktorus un datu avotus.">
-<link rel="stylesheet" href="./vendor/leaflet/leaflet.css"><link rel="stylesheet" href="./styles.css?v=dashboard-1">
-<link href="https://fonts.googleapis.com/css2?family=Kumbh+Sans:wght,YOPQ@100..900,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./vendor/leaflet/leaflet.css"><link rel="stylesheet" href="./styles.css?v=winter-ui-1">
 <link rel="icon" href="./favicon.svg?v=hail-1" type="image/svg+xml">
 </head>
 <body><main class="shell">
-<header class="top"><a class="brand" href="#"><span class="mark" aria-hidden="true">✳</span><span>KRUSAS RISKS<small>PĒTĪJUMA PROTOTIPS</small></span></a><nav aria-label="Lapas sadaļas"><a href="#sources">Datu avoti</a><a href="#methodology">Metodika</a><button type="button" class="quiet" id="openAdmin">Admin</button></nav></header>
-<div class="heading"><div><h1>Krusas riska prognozes</h1><p>Izvēlies prognozes vietu un novieto piespraudi kartē.</p></div></div>
+<header class="heading">
+  <h1>Krusas riska prognozes</h1>
+  <p>No laikapstākļu datiem līdz krusas riska novērtējumam.</p>
+</header>
 
 <section class="locationPanel" aria-labelledby="locationHeading">
-<h2 id="locationHeading" class="visuallyHidden">Izvēlies vietu</h2>
-<form id="searchForm" class="searchRow"><div class="searchField"><p id="searchStatus" class="small searchStatus" role="status">Ievadi atrašanās vietu Latvijā vai citur pasaulē:</p><div class="searchInput"><span aria-hidden="true">⌕</span><input id="placeSearch" type="search" placeholder="Pilsēta vai ciems, piem., Jaunmārupe" autocomplete="off" minlength="2" required aria-describedby="searchStatus locationPrivacy"></div></div><button id="searchButton" class="primary" type="submit">Meklēt vietu</button></form>
+<h2 id="locationHeading" class="locationHeading">Izvēlies prognozes vietu</h2>
+<p class="small locationGuide">Meklē pēc nosaukuma vai novieto piespraudi kartē.</p>
+<form id="searchForm" class="searchRow">
+  <div class="searchField">
+    <label class="visuallyHidden" for="placeSearch">Vietas nosaukums</label>
+    <div class="searchInput">
+      <span class="searchGlass" aria-hidden="true"></span>
+      <input id="placeSearch" type="search" placeholder="Pilsēta vai ciems, piem., Jaunmārupe" autocomplete="off" aria-describedby="searchStatus locationPrivacy">
+    </div>
+  </div>
+  <button id="searchButton" class="primary" type="submit">Meklēt vietu</button>
+</form>
+<p id="searchStatus" class="small searchStatus" role="status">Ievadi vietas nosaukumu Latvijā vai citur pasaulē.</p>
+<div id="searchResults" class="searchResults" aria-label="Atrastās vietas" hidden></div>
 
 <p id="locationPrivacy" class="small">
   Meklējot vietu, pārlūks nosūta ievadīto nosaukumu Open‑Meteo. Prognozes pieprasījumā tas nosūta izvēlētās koordinātas. Kartes attēlus pārlūks ielādē no OpenStreetMap. OPERA kadrus pārlūks ielādē no šīs lapas vai EUMETNET ORD. Radara pikseli tas nolasa lokāli pārlūkā. RainViewer rezerves pieprasījumā tiek nosūtīts izvēlētās kartes flīzes numurs.
   <a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener">Open‑Meteo privātums</a> ·
   <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener">OpenStreetMap privātums</a>
 </p>
-<div id="searchResults" class="searchResults" aria-label="Atrastās vietas" hidden></div>
-<div class="locationTools"><div class="quickPlaces" aria-label="Ātrā vietas izvēle" id="quickPlaces"><button type="button" data-place="56.889,23.958" data-name="Jaunmārupe">Jaunmārupe</button><button type="button" data-place="56.949,24.106" data-name="Rīga">Rīga</button><button type="button" data-place="56.505,21.011" data-name="Liepāja">Liepāja</button><button type="button" id="saveFavorite" aria-pressed="false">☆ Saglabāt vietu</button></div><details class="coordinateDetails"><summary>Ievadīt koordinātas</summary><form id="coordinateForm"><label>Platums<input id="lat" type="number" min="-90" max="90" step="any" value="56.889" required></label><label>Garums<input id="lon" type="number" min="-180" max="180" step="any" value="23.958" required></label><button class="secondary" type="submit">Izvēlēties punktu</button></form></details></div>
+<div class="locationTools"><div class="quickPlaces" aria-label="Ātrā vietas izvēle" id="quickPlaces"><button type="button" data-place="56.889,23.958" data-name="Jaunmārupe">Jaunmārupe</button><button type="button" data-place="56.949,24.106" data-name="Rīga">Rīga</button><button type="button" data-place="56.505,21.011" data-name="Liepāja">Liepāja</button><button type="button" id="saveFavorite" aria-pressed="false">☆ Saglabāt vietu</button></div><details class="coordinateDetails"><summary>Ievadīt koordinātas</summary><form id="coordinateForm"><label>Platums<input id="lat" type="number" min="-90" max="90" step="any" value="56.889" required></label><label>Garums<input id="lon" type="number" min="-180" max="180" step="any" value="23.958" required></label><button class="secondary" type="submit">Izvēlēties punktu</button></form></details>
+  <nav class="locationNav" aria-label="Lapas sadaļas">
+    <a class="quiet" href="#sources">Datu avoti</a>
+    <a class="quiet" href="#methodology">Metodika</a>
+  </nav>
+</div>
 <div class="mapFrame"><div id="map" aria-label="Karte vietas izvēlei"><p class="mapLoading">Ielādē karti…</p></div><div class="mapPlace"><span class="pinDot" aria-hidden="true"></span><div><b id="selectedPlace">Jaunmārupe</b><span id="selectedCoords">56.889° N · 23.958° E</span></div><button id="recenter" type="button" aria-label="Centrēt karti uz izvēlēto vietu" title="Centrēt karti">⌖</button></div></div>
 <div class="mapCaption"><span id="mapHelp">Klikšķini kartē vai pārvieto piespraudi. Pietuvini un attālini ar peles rullīti.</span><a href="#sources">Pārklājums: GFS — pasaule · radars — Eiropa ↗</a></div>
 </section>
 
-<div class="dataToolbar"><p id="status" class="statusLine" role="status" aria-live="polite">Ielādē GFS prognozi…</p><div class="actions"><button id="load" class="secondary" type="button">Atjaunot datus</button><button id="export" class="secondary" type="button" aria-describedby="exportPrivacy" disabled>Saglabāt JSON ↓</button></div></div>
-<p id="exportPrivacy" class="small">Saglabātajā JSON failā ir izvēlētās vietas nosaukums un koordinātas.</p>
+<div class="dataToolbar">
+  <p id="status" class="statusLine" role="status" aria-live="polite">Ielādē GFS prognozi…</p>
+</div>
 <section class="panel riskPanel" aria-labelledby="resultTitle">
   <div class="riskHeader">
     <div><span class="eyebrow">KRUSAS RISKA PUNKTI</span><h2 id="resultTitle">Jaunmārupe</h2></div>
@@ -62,18 +80,16 @@
       <div class="scale"><span>0–2 ļoti zems</span><span>3–4 zems</span><span>5–6 mērens–augsts</span><span>7 ļoti augsts</span></div>
       <p id="explain" class="small">Četru GFS faktoru summa.</p>
     </div>
-    <div class="observedRisk">
-      <h3 class="riskModeTitle">GFS un OPERA <span class="tiny">0–9 punkti</span></h3>
-      <div class="combined"><strong id="combined">—</strong> <span id="combinedMax">/ 9</span></div>
-      <p id="combinedNote" class="small">Gaida saskaņotus datus.</p>
-      <dl class="assessmentTimes tiny">
-        <dt>OPERA kadrs</dt><dd id="observedTime">—</dd>
-        <dt>Atbilstošā GFS stunda</dt><dd id="matchedTime">—</dd>
-      </dl>
-      <p class="tiny">OPERA punkti attiecas uz novērojuma laiku.</p>
+    <div class="observedRisk hailEstimate">
+      <h3 class="riskModeTitle">Maksimālais krusas grauda diametrs</h3>
+      <strong class="hailResult">Aplēse nav pieejama</strong>
+      <p class="small" id="hailContext">Gaida izvēlētās stundas GFS datus.</p>
+      <p class="small">CAPE un vēja bīde raksturo negaisa vidi. Diametra aplēsei vajag pārbaudītu metodi un tai atbilstošus datus.</p>
+      <a class="tiny" href="https://vlab.noaa.gov/web/wdtd/-/maximum-estimated-size-of-hail-mesh-" target="_blank" rel="noopener">Kā radars palīdz aplēst diametru (NOAA) ↗</a>
+      <p id="hailValue" class="small" hidden></p>
+      <a class="tiny" href="#archive">Pievienot novērojumu ↓</a>
     </div>
   </div>
-  <p class="hailSize tiny" id="hailSummary"><span id="hailValue">Krusas grauda diametrs · aplēse nav pieejama.</span> <a href="#archive">Pievienot novērojumu ↓</a></p>
   <details class="riskBreakdown">
     <summary>Kāpēc tāds risks?</summary>
     <div class="breakdownColumns">
@@ -87,6 +103,13 @@
       </div>
       <div>
         <h4>GFS un OPERA novērojuma laikā</h4>
+      <div class="combined"><strong id="combined">—</strong> <span id="combinedMax">/ 9</span></div>
+      <p id="combinedNote" class="small">Gaida saskaņotus datus.</p>
+      <dl class="assessmentTimes tiny">
+        <dt>OPERA kadrs</dt><dd id="observedTime">—</dd>
+        <dt>Atbilstošā GFS stunda</dt><dd id="matchedTime">—</dd>
+      </dl>
+      <p class="tiny">OPERA punkti attiecas uz novērojuma laiku.</p>
         <p class="small" id="radarBreakdownNote">Gaida saskaņotus datus.</p>
         <table id="radarBreakdown" class="pointsTable" aria-label="Īstermiņa novērtējuma faktoru punkti" hidden>
           <thead><tr><th scope="col">Faktors</th><th scope="col">Vērtība</th><th scope="col">Punkti</th></tr></thead>
@@ -97,7 +120,7 @@
   </details>
 </section>
 
-<section class="factorSection" aria-labelledby="factorsHeading"><div class="sectionHeading"><h2 id="factorsHeading">Riska faktori</h2><span id="factorTime" class="small">—</span></div><div class="factorGrid"><div id="metrics" class="forecastMetrics"></div><article class="metric radarMetric"><button type="button" class="metricToggle" data-metric="dbz" aria-label="Radara atstarojamības grafiks" aria-controls="factorChart" aria-pressed="false"></button><div class="metricTop"><span class="label">Radara atstarojamība</span><span class="kind">NOVĒROJUMS</span></div><b id="dbz" class="radarValue">—</b><span id="radarPoint" class="point no">Gaida datus</span><a class="metricSource" href="#radarDetails"><span id="radarSource">EUMETNET OPERA</span> ↗</a></article></div><p class="factorNote">CAPE, LI, 0 °C izotermas augstums un vēja bīde attiecas uz izvēlēto prognozes stundu. Radara kartītē redzams aktuālais avots un kadra laiks.</p></section>
+<section class="factorSection" aria-labelledby="factorsHeading"><div class="sectionHeading"><h2 id="factorsHeading">Riska faktori</h2><span id="factorTime" class="small">—</span></div><div class="factorGrid"><div id="metrics" class="forecastMetrics"></div><article class="metric radarMetric"><button type="button" class="metricToggle" data-metric="dbz" aria-label="Radara atstarojamības grafiks" aria-controls="factorChart" aria-pressed="false"></button><div class="metricTop"><span class="label">Radara atstarojamība</span><span class="kind">NOVĒROJUMS</span></div><b id="dbz" class="radarValue">—</b><span id="radarPoint" class="point no">— / 2 punkti</span><a class="metricSource" href="#radarDetails"><span id="radarSource">EUMETNET OPERA</span> ↗</a></article></div><p class="factorNote">CAPE, LI, 0 °C izotermas augstums un vēja bīde attiecas uz izvēlēto prognozes stundu. Radara kadra laiks ir pieejams radara sadaļā.</p></section>
 
 <section class="panel chartPanel" id="parameterChart" aria-labelledby="scoreTitle">
   <h2 id="scoreTitle">Krusas riska dinamika</h2>
@@ -107,8 +130,9 @@
     <output id="scoreValue"></output>
   </div>
   <p id="scoreEmpty" class="small" role="status">Ielādē datus…</p>
-  <div id="scorePlot" class="chartPlot" hidden>
-    <div class="chartScale" aria-hidden="true"><span id="scoreMax"></span><span id="scoreMin"></span></div>
+  <div id="scorePlot" class="chartPlot scorePlot" hidden>
+    <span class="scoreAxisTitle" aria-hidden="true">Punkti</span>
+    <div class="chartScale scoreTicks" id="scoreTicks" aria-hidden="true"></div>
     <div class="chartScroll">
       <div class="bars" id="scoreBars" role="group" aria-label="Grafika laika punkti"></div>
       <div class="axis"><span id="scoreStart">—</span><span id="scoreEnd">—</span></div>
@@ -131,7 +155,7 @@
   </div>
 
 </section>
-  <p id="gridMeta" class="tiny" hidden>—</p>
+  
 </section>
 
 <section id="radarDetails" class="panel detailPanel"><details><summary>Radara dati un atstarojamības skaidrojums</summary><div class="radarHeader"><p id="radarStatus" class="statusLine" role="status" aria-live="polite">Ielādē OPERA radara novērojumu…</p><button id="radarRefresh" class="secondary" type="button">Atjaunot radaru</button></div><div class="twoColumns"><div><p id="radarDetail"><a href="https://www.eumetnet.eu/observations/opera-radar-animation/" target="_blank" rel="noopener">Atvērt EUMETNET OPERA radara kopskatu</a></p><div class="infoBox"><b>Ko nozīmē radara vērtības?</b><p><strong>0 dBZ</strong> kartītē rāda arī tad, ja radara signāls ir zem noteikšanas sliekšņa. Šajā gadījumā tā ir vienkāršota attēlošanas vērtība; sākotnējos datos saglabājas avota atzīme <code>undetect</code>, bez precīzas skaitliskas dBZ vērtības. <strong>Nav datu</strong> nozīmē trūkstošu pikseli vai nesasniedzamu avotu. Ja pēdējais publicētais kadrs ir vecs, lapa mēģina nolasīt svaigu DBZH kadru tieši no ORD. Radara grafikā redzami pēdējās stundas kadri. Ja OPERA kadri nav pieejami, lapa vispirms pārbauda <a href="https://keskkonnaportaal.ee/et/avaandmed/meteoroloogiliste-radarite-andmestik" target="_blank" rel="noopener">Sürgavere radara DBZH datus (Keskkonnaagentuur, CC BY 4.0)</a>. Pēc tam tiek izmantots <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a> rezerves attēls ar aptuvenu dBZ nolasījumu no krāsu paletes. Īstermiņa punktus aprēķina no OPERA datiem.</p><p>Windy un OPERA var izmantot atšķirīgus radara produktus, apstrādi un kadrus. Salīdzini vienu vietu un novērojuma laiku. JSON eksportā ir saglabāti sākotnējie dati.</p></div></div><div><dl class="metaList"><div><dt>Kadra laiks</dt><dd id="radarTime">—</dd></div><div><dt>Dati saņemti</dt><dd id="radarFetched">—</dd></div><div><dt>Novērojuma vecums</dt><dd id="radarAge">—</dd></div><div><dt>Režģis</dt><dd id="radarGrid">—</dd></div><div><dt>Piekļuves avots</dt><dd id="radarAccess">—</dd></div></dl><a id="radarDownload" hidden target="_blank" rel="noopener">Atvērt oriģinālo radara failu ↗</a><span id="radarSep" hidden> · </span><a href="https://eumetnet.github.io/openradardata-documentation/" target="_blank" rel="noopener">Dokumentācija ↗</a><p class="small">Pēdējais nolasāmais mērījums var palikt redzams ar norādi «Kadrs novecojis». Kopējam vērtējumam izmanto līdz 30 minūtēm vecus OPERA novērojumus. Liels dBZ pats par sevi neapstiprina krusu.</p></div></div></details></section>
@@ -181,13 +205,18 @@
 <details class="liDetails"><summary>No kurienes ir LI un kā to salīdzināt ar meteoblue?</summary><p>LI ir NOAA GFS 0.25° prognozes lauks <code>lifted_index</code>, kas saņemts caur Open‑Meteo, izvēloties <code>models=gfs_global</code>. Lapa parāda saņemto vērtību ar tās zīmi.</p><p>Celšanās indekss (LI) ir vides temperatūra 500 hPa līmenī mīnus līdz šim līmenim adiabātiski paceltas gaisa daļiņas temperatūra. Negatīvs LI nozīmē, ka paceltā daļiņa ir siltāka par apkārtējo gaisu. meteoblue atzīme <strong>&gt;0</strong> ir vērtību intervāls: arī, piemēram, <strong>+5</strong> ietilpst šajā intervālā. NEMS un GFS ir dažādi modeļi; precīzam salīdzinājumam jāsakrīt koordinātām, prognozes derīguma laikam, aprēķina ciklam un LI definīcijai.</p><div class="sourceLinks"><a id="liRaw" hidden target="_blank" rel="noopener">Atvērt izmantotā LI API datus ↗</a><a href="https://docs.meteoblue.com/en/meteo/variables/weather-variables" target="_blank" rel="noopener">meteoblue LI skaidrojums ↗</a><a href="https://www.weather.gov/source/zhu/ZHU_Training_Page/convective_parameters/skewt/skewtinfo.html" target="_blank" rel="noopener">NWS · LI definīcija ↗</a></div><p id="liAudit" class="small">—</p></details></details></section>
 
 <section id="methodology" class="panel detailPanel"><details><summary>Metodika un datu kvalitāte</summary><div class="twoColumns"><div><h3>Pētījuma sliekšņi</h3><ul><li>CAPE &gt; 1000 J/kg: +2</li><li>LI ≤ −4: +2</li><li>0 °C izotermas augstums ≤ 3000 m virs jūras: +2</li><li>Vēja bīde &gt; 10 m/s: +1</li><li>Radara atstarojamība &gt; 55 dBZ: +2</li></ul><p>Vēja bīde ir vēja vektoru starpības modulis starp 10 m un 6 km virs modeļa režģa virsmas. Aprēķins ir <code>√((u₆ₖₘ − u₁₀ₘ)² + (v₆ₖₘ − v₁₀ₘ)²)</code>, kur u ir austrumu un v ziemeļu virziena komponente. Dotais vēja virziens apzīmē to, no kurienes vējš pūš.</p><p>Vēju 6 km augstumā interpolē no 600, 500 un 400 hPa profila pēc ģeopotenciālā augstuma. 500 hPa līmeņa augstums mainās. Ja profils neaptver vajadzīgo augstumu, pilna punktu summa nav pieejama.</p><p>Skalas maksimums ir 7 punkti GFS prognozei un 9 punkti vērtējumam ar radaru. Kategorijas: 0–2 ļoti zems, 3–4 zems, 5–6 mērens–augsts, 7–9 ļoti augsts. GFS skalā ļoti augstu vērtējumu dod 7 punkti.</p><p>Īstermiņa novērtējums jeb <i>nowcast</i> apvieno aktuālo OPERA novērojumu ar tuvāko GFS stundu, ja tā ir līdz 30 minūšu attālumā un tai pieejami visi četri rādītāji. Gan 48 stundu grafikā, gan GFS arhīva aprēķinos izmanto tikai GFS faktorus.</p></div><div><h3>Izsekojami aprēķini</h3><p>JSON eksportā ir sākotnējās atbildes, pieprasījumu adreses, koordinātas, avoti, derīguma un saņemšanas laiki un formulas versija. Aprēķini notiek UTC, attēlojums — Europe/Riga.</p><p>Aktuālās prognozes API nenorāda vienu verificētu inicializācijas laiku visiem laukiem. Konkrētu ciklu izvēlas arhīvā. Trūkstoši dati nav nulle.</p><p>Šis ir ZPD eksperimentālais punktu modelis. Zema 0 °C izoterma vai izteikta vēja bīde var dot punktus arī pie zema CAPE un pozitīva LI. Sliekšņus un prognozes precizitāti vēl jāpārbauda pret neatkarīgiem novērojumiem.</p><p>Riska punkti raksturo kritēriju izpildi pētnieciskā skalā. Tie nav kalibrēta krusas varbūtība vai oficiāls brīdinājums. Krusas graudu diametrs arhīvā ir novērojuma mērījums. Diametra prognoze būtu atsevišķa eksperimentāla metode, kam nepieciešama pārbaude pret mērījumiem.</p><p>Open‑Meteo nekomerciālā piekļuve; meteoroloģiskie dati CC BY 4.0. OPERA dati: EUMETNET, CC BY 4.0. Meklēšana: Open‑Meteo / GeoNames. Karte: © OpenStreetMap dalībnieki.</p><div class="sourceLinks"><a href="https://open-meteo.com/en/docs/single-runs-api" target="_blank" rel="noopener">Single Runs arhīvs ↗</a><a href="https://eumetnet.github.io/openradardata-documentation/" target="_blank" rel="noopener">Open Radar Data ↗</a></div></div></div></details></section>
-<dialog id="adminDialog" aria-labelledby="adminTitle">
-  <div class="sectionHeading"><h2 id="adminTitle">Admin</h2><form method="dialog"><button class="quiet" type="submit">Aizvērt</button></form></div>
-  <h3>Pārlūka iestatījumi</h3>
-  <label class="adminOption"><input type="checkbox" id="showGrid"> Rādīt GFS režģa tehnisko informāciju</label>
-  <p class="small">Iestatījums un favorīti tiek glabāti šajā pārlūkā.</p>
-  <h3>Lapas rediģēšana GitHub</h3>
-  <div class="sourceLinks"><a href="https://github.com/marchelloputns-ctrl/krusas_prognoze/edit/gh-pages/index.html">HTML ↗</a><a href="https://github.com/marchelloputns-ctrl/krusas_prognoze/edit/gh-pages/styles.css">CSS ↗</a></div>
+<dialog id="favoriteDialog" aria-labelledby="favoriteTitle">
+  <form id="favoriteForm">
+    <h2 id="favoriteTitle">Saglabāt favorītu</h2>
+    <label for="favoriteName">Vietas nosaukums
+      <input id="favoriteName" maxlength="60" required>
+    </label>
+    <div class="favoriteActions">
+      <button type="submit" class="primary">Saglabāt</button>
+      <button type="button" class="quiet" id="cancelFavorite">Atcelt</button>
+      <button type="button" class="quiet" id="removeFavorite" hidden>Noņemt</button>
+    </div>
+  </form>
 </dialog>
 <footer>© 2025–2027 Mārtiņš Ērglis · ZPD “Krusas riska noteikšana ar meteoroloģisko datu palīdzību”</footer>
-</main><script type="module" src="./app.mjs?v=dashboard-1"></script></body></html>
+</main><script type="module" src="./app.mjs?v=winter-ui-1"></script></body></html>

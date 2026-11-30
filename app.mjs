@@ -1,5 +1,7 @@
 import {MODEL_VERSION,FORECAST_WEIGHTS,FORECAST_MAX,RADAR_MAX,COMBINED_MAX,forecastUrl,parseForecast,riskLevel,riskLabel,radarPoints,combineRadar} from './model.mjs?v=live-radar-1';
 const $=id=>document.getElementById(id);
+const exportButton=$('export');
+const gridMeta=$('gridMeta');
 const formatter=new Intl.DateTimeFormat('lv-LV',{timeZone:'Europe/Riga',timeZoneName:'shortOffset',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 const stamp=t=>t&&Number.isFinite(new Date(t).getTime())?formatter.format(new Date(t)):'—';
 const colors=['#83c8df','#9ad5b2','#efc466','#ff9d7a'];
@@ -11,6 +13,15 @@ let place={lat:56.889,lon:23.958,name:'Jaunmārupe'},mapModule=null;
 let forecast=null,radar=null,radarError=null,selected=0,forecastSeq=0,radarSeq=0,compareSeq=0,searchSeq=0;
 let forecastAbort=null,radarAbort=null,searchAbort=null,comparisonModels=null;
 let nextRadarRefresh=0;
+let selectedSearchName='',forecastLoading=false;
+function refreshRequested(){
+ return selectedSearchName!==''&&$('placeSearch').value.trim()===selectedSearchName;
+}
+function updateSearchButton(){
+ const refresh=refreshRequested();
+ $('searchButton').textContent=refresh?'Atjaunot datus':'Meklēt vietu';
+ $('searchButton').disabled=Boolean(searchAbort)||(refresh&&forecastLoading);
+}
 let radarHistory=null,historyRequest=null,radarSelection=null;
 let activeMetric=null,observation=null;
 const isRadarChart=()=>activeMetric==='dbz';
@@ -21,23 +32,33 @@ const isRecentFrame=frame=>Date.now()-Date.parse(frame?.observedAt)<=30*60_000;
 function location(){return {...place}}
 function state(id,text,kind=''){const e=$(id);e.textContent=text;e.classList.remove('error','warning','ok');if(kind)e.classList.add(kind)}
 function validLocation(loc){return Number.isFinite(loc.lat)&&Number.isFinite(loc.lon)&&loc.lat>=-90&&loc.lat<=90&&loc.lon>=-180&&loc.lon<=180}
-function choosePlace(loc,recenter=true){
+function choosePlace(loc,recenter=true,userSelected=true){
  if(!validLocation(loc)){state('searchStatus','Platums jāievada no −90 līdz 90, garums no −180 līdz 180.','error');return}
- searchSeq++;searchAbort?.abort();searchAbort=null;$('searchButton').disabled=false;
+ searchSeq++;searchAbort?.abort();searchAbort=null;
  historyRequest?.abort();
  historyRequest=null;radarHistory=null;radarSelection=null;
  place={lat:loc.lat,lon:loc.lon,name:loc.name||'Izvēlētais punkts'};
  $('selectedPlace').textContent=place.name;$('selectedCoords').textContent=coords(place);$('lat').value=place.lat;$('lon').value=place.lon;
  $('searchResults').hidden=true;mapModule?.updateMap(place,recenter);if(isRadarChart())drawChart();
+ if(userSelected){
+  selectedSearchName=place.name;
+  $('placeSearch').value=selectedSearchName;
+ }
+ updateSearchButton();
  renderFavorites();
- document.querySelectorAll('[data-place]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.place===`${place.lat},${place.lon}`)));
  state('searchStatus',`${place.name} · ${coords(place)}`);loadForecast();loadRadar();
 }
 async function jsonFetch(url,signal){const r=await fetch(url,{signal});let d;try{d=await r.json()}catch{throw Error(r.status===204?'Avots šim periodam nesniedz datus.':'Avota atbilde nav nolasāma.')}if(!r.ok||d.error)throw Error(d.reason||d.error||`Avots atbildēja ar HTTP ${r.status}.`);return d}
 async function searchPlaces(event){
- event.preventDefault();const query=$('placeSearch').value.trim();if(query.length<2){state('searchStatus','Ievadi vismaz divus burtus.','warning');return}
+ event.preventDefault();
+ if(refreshRequested()){
+  loadForecast();
+  loadRadar({refresh:true});
+  return;
+ }
+ const query=$('placeSearch').value.trim();if(query.length<2){state('searchStatus','Ievadi vismaz divus burtus.','warning');return}
  const seq=++searchSeq;searchAbort?.abort();const controller=new AbortController();searchAbort=controller;const timer=setTimeout(()=>controller.abort(),15000);
- $('searchButton').disabled=true;$('searchResults').hidden=true;state('searchStatus','Meklē vietu…');
+ updateSearchButton();$('searchResults').hidden=true;state('searchStatus','Meklē vietu…');
  try{
   const u=new URL('https://geocoding-api.open-meteo.com/v1/search');u.search=new URLSearchParams({name:query,count:8,language:'lv',format:'json'});
   const j=await jsonFetch(u,controller.signal);if(seq!==searchSeq)return;
@@ -46,7 +67,11 @@ async function searchPlaces(event){
   $('searchResults').replaceChildren(...results.map(p=>{const b=document.createElement('button');b.type='button';b.className='searchResult';const name=document.createElement('strong');name.textContent=p.name;const detail=document.createElement('small');detail.textContent=[p.admin1,p.country,coords({lat:p.latitude,lon:p.longitude})].filter(Boolean).join(' · ');b.append(name,detail);b.onclick=()=>{searchSeq++;$('placeSearch').value=p.name;choosePlace({lat:p.latitude,lon:p.longitude,name:[p.name,p.country].filter(Boolean).join(', ')})};return b}));
   $('searchResults').hidden=false;state('searchStatus',`Atrastas ${results.length} vietas. Izvēlies atbilstošo.`);
  }catch(e){if(seq===searchSeq)state('searchStatus',e.name==='AbortError'?'Meklēšana neatbildēja laikā. Izvēlies punktu kartē.':e.message,'error')}
- finally{clearTimeout(timer);if(seq===searchSeq)$('searchButton').disabled=false;else if(!searchAbort||searchAbort===controller)$('searchButton').disabled=false}
+ finally{
+  clearTimeout(timer);
+  if(searchAbort===controller)searchAbort=null;
+  updateSearchButton();
+ }
 }
 function placeholderMetrics(){
  const labels=['CAPE','Celšanās indekss · LI','0 °C izotermas augstums','Vēja bīde · 10 m–6 km'];
@@ -66,7 +91,7 @@ function renderBreakdown(id,factors){
  }));
  table.hidden=factors.length===0;
 }
-function resetForecast(){forecast=null;$('compareObservation').disabled=true;renderObservation();comparisonModels=null;compareSeq++;$('comparison').replaceChildren();$('score').textContent='—';$('category').textContent='Ielādē datus…';$('needle').hidden=true;$('resultTime').textContent='—';$('factorTime').textContent='—';$('gridMeta').textContent='—';placeholderMetrics();$('export').disabled=true;$('compare').disabled=true;$('liRaw').hidden=true;$('liAudit').textContent='—';$('forecastBreakdownNote').textContent='Gaida GFS datus.';renderBreakdown('forecastBreakdown',[]);updateCombined();drawChart()}
+function resetForecast(){forecast=null;$('compareObservation').disabled=true;renderObservation();comparisonModels=null;compareSeq++;$('comparison').replaceChildren();$('score').textContent='—';$('category').textContent='Ielādē datus…';$('needle').hidden=true;$('resultTime').textContent='—';$('factorTime').textContent='—';if(gridMeta)gridMeta.textContent='—';placeholderMetrics();if(exportButton)exportButton.disabled=true;$('compare').disabled=true;$('liRaw').hidden=true;$('liAudit').textContent='—';$('forecastBreakdownNote').textContent='Gaida GFS datus.';renderBreakdown('forecastBreakdown',[]);updateCombined();drawChart()}
 function selectHour(i){
  if(!forecast)return;selected=i;
  const r=forecast.rows[i];
@@ -163,8 +188,10 @@ function drawSeries(metric){
  const top=max===min?1:max;
  const y=value=>(top-value)/(top-min)*100;
  bars.style.setProperty('--chart-zero',y(0)+'%');
- chartField(metric,'Min').textContent=display(min,rows[0]?.unit,min%1?1:0);
- chartField(metric,'Max').textContent=display(top,rows[0]?.unit,top%1?1:0);
+ if(metric!=='score'){
+  chartField(metric,'Min').textContent=display(min,rows[0]?.unit,min%1?1:0);
+  chartField(metric,'Max').textContent=display(top,rows[0]?.unit,top%1?1:0);
+ }
  bars.replaceChildren(...rows.map((row,i)=>{
   const button=document.createElement('button');
   button.type='button';
@@ -247,7 +274,8 @@ async function loadRadarHistory(){
 async function loadForecast(run=null){
  const loc=location(),seq=++forecastSeq;forecastAbort?.abort();const controller=new AbortController();forecastAbort=controller;const timer=setTimeout(()=>controller.abort(),45000);
  const previousTime=forecast?.run===run?forecast.rows[selected]?.time:null;
- resetForecast();$('resultTitle').textContent=loc.name;$('load').disabled=true;$('archiveLoad').disabled=true;$('modeBadge').textContent=run?'GFS arhīva prognoze':'GFS prognoze';$('backToLive').hidden=!run;state('status',run?'Ielādē konkrēto GFS aprēķinu…':'Ielādē GFS prognozi…');
+ forecastLoading=true;updateSearchButton();
+ resetForecast();$('resultTitle').textContent=loc.name;$('archiveLoad').disabled=true;$('modeBadge').textContent=run?'GFS arhīva prognoze':'GFS prognoze';$('backToLive').hidden=!run;state('status',run?'Ielādē konkrēto GFS aprēķinu…':'Ielādē GFS prognozi…');
  try{
   const url=forecastUrl({...loc,run}),raw=await jsonFetch(url,controller.signal);if(seq!==forecastSeq)return;
   const allRows=parseForecast(raw),start=run?Date.parse(run+'Z'):Math.floor(Date.now()/3600000)*3600000,rows=allRows.filter(r=>r.time>=start&&r.time<start+48*3600000);
@@ -257,10 +285,10 @@ async function loadForecast(run=null){
   selectHour(index<0?0:index);
   drawChart();
   const complete=rows.filter(r=>r.complete).length;state('status',`GFS · saņemts ${stamp(forecast.fetchedAt)}${run?' · inicializēts '+run.replace('T',' ')+' UTC':''} · ${complete}/${rows.length} stundas ar pilniem datiem${complete?'':' · Avotā trūkst vajadzīgo rādītāju.'}`,complete===rows.length?'ok':'warning');
-  $('gridMeta').textContent=`GFS režģa punkts: ${coords({lat:raw.latitude,lon:raw.longitude})} · virsmas augstums ${display(raw.elevation,'m')} · aprēķini UTC, attēlojums Europe/Riga.`;
-  const liUrl=new URL(url);liUrl.searchParams.set('hourly','lifted_index');$('liRaw').href=liUrl.href;$('liRaw').hidden=false;$('export').disabled=false;$('compare').disabled=false;
+  if(gridMeta)gridMeta.textContent=`GFS režģa punkts: ${coords({lat:raw.latitude,lon:raw.longitude})} · virsmas augstums ${display(raw.elevation,'m')} · aprēķini UTC, attēlojums Europe/Riga.`;
+  const liUrl=new URL(url);liUrl.searchParams.set('hourly','lifted_index');$('liRaw').href=liUrl.href;$('liRaw').hidden=false;if(exportButton)exportButton.disabled=false;$('compare').disabled=false;
  }catch(e){if(seq!==forecastSeq)return;state('status',e.name==='AbortError'?'Datu avots neatbildēja laikā. Mēģini vēlreiz.':e.message,'error');$('category').textContent='Prognoze nav pieejama';$('explain').textContent='Atjauno pieprasījumu vai izvēlies citu vietu vai laiku.';$('forecastBreakdownNote').textContent='GFS prognozes dati nav pieejami.';$('scoreEmpty').textContent='GFS prognoze nav pieejama.';if(activeMetric&&!isRadarChart())$('factorEmpty').textContent='GFS prognoze nav pieejama.'}
- finally{clearTimeout(timer);if(seq===forecastSeq){$('load').disabled=false;$('archiveLoad').disabled=false;updateCombined()}}
+ finally{clearTimeout(timer);if(seq===forecastSeq){forecastLoading=false;updateSearchButton();$('archiveLoad').disabled=false;updateCombined()}}
 }
 function updateCombined(){
  const result=combineRadar(radar,forecast);
@@ -275,15 +303,19 @@ function updateCombined(){
  }]:[];
  renderBreakdown('radarBreakdown',factors);
 }
+function renderRadarPoints(points){
+ const badge=$('radarPoint');
+ badge.textContent=points===null?`— / ${RADAR_MAX} punkti`:`${points?'+':''}${points} / ${RADAR_MAX} punkti`;
+ badge.title=points===null?'Riska punkti nav pieejami':'Novērojuma laika radara punkti';
+ badge.className='point'+(points?'':' no');
+}
 function renderRadar(){
- $('radarPoint').hidden=true;
+ renderRadarPoints(null);
  $('radarTime').textContent='—';
- if(!radar){$('radarSource').textContent='EUMETNET OPERA';$('dbz').textContent=radarError?'Nav aktuāla kadra':'—';$('radarPoint').textContent=radarError?'Avots nav pieejams':'Gaida datus';$('radarPoint').className='point no';return}
+ if(!radar){$('radarSource').textContent='EUMETNET OPERA';$('dbz').textContent=radarError?'Nav aktuāla kadra':'—';return}
  if(radar.status==='alternate'){
   $('radarSource').textContent='RainViewer · rezerve';
   $('dbz').textContent=reserveValue(radar);
-  $('radarPoint').textContent='Rezerves karte';
-  $('radarPoint').className='point no';
   $('radarTime').textContent=stamp(radar.observedAt)+' · kartes laiks';
   $('radarFetched').textContent=stamp(radar.fetchedAt);
   $('radarAge').textContent=`${Math.max(0,Math.round((Date.now()-Date.parse(radar.observedAt))/60_000))} min · kartes vecums`;
@@ -302,11 +334,7 @@ function renderRadar(){
  $('dbz').textContent=last
   ?last.status==='undetect'?'0 dBZ':display(last.dbz,'dBZ',1)
   :radar.status==='ok'?display(radar.dbz,'dBZ',1):radar.status==='undetect'?'0 dBZ':radar.status==='outside'?'Ārpus pārklājuma':radar.status==='stale'?'Nav svaiga kadra':'Nav derīga pikseļa';
- const points=radarPoints(radar);
- const outdated=radar.status==='stale'||(valid&&!fresh);
- $('radarPoint').hidden=outdated||points===null;
- $('radarPoint').textContent=points===null?'':`${points?'+':''}${points} radara punkti`;
- $('radarPoint').className='point'+(points?'':' no');
+ renderRadarPoints(radarPoints(radar));
  if(radar.status==='stale'){
   if(last?.observedAt)$('radarTime').textContent=stamp(last.observedAt)+' · pēdējais derīgais novērojums';
   const message=last
@@ -399,35 +427,45 @@ const favorites=Array.isArray(savedFavorites)?savedFavorites.filter(item=>item&&
 const samePlace=(left,right)=>left.lat===right.lat&&left.lon===right.lon;
 function renderFavorites(){
  const group=$('quickPlaces'),save=$('saveFavorite');
+ for(const button of group.querySelectorAll('button[data-place]:not([data-favorite])')){
+  button.setAttribute('aria-pressed',String(button.dataset.place===`${place.lat},${place.lon}`&&button.dataset.name===place.name));
+ }
  group.querySelectorAll('[data-favorite]').forEach(button=>button.remove());
  for(const item of favorites){
-  if([...group.querySelectorAll('[data-place]')].some(button=>button.dataset.place===`${item.lat},${item.lon}`))continue;
   const button=document.createElement('button');
   button.type='button';button.dataset.favorite='';button.dataset.place=`${item.lat},${item.lon}`;button.dataset.name=item.name;
   button.textContent=`★ ${item.name}`;
-  button.setAttribute('aria-pressed',String(samePlace(item,place)));
+  button.setAttribute('aria-pressed',String(samePlace(item,place)&&item.name===place.name));
   group.insertBefore(button,save);
  }
  const saved=favorites.some(item=>samePlace(item,place));
  save.setAttribute('aria-pressed',String(saved));
- save.textContent=saved?'★ Noņemt no favorītiem':'☆ Saglabāt vietu';
+ save.textContent=saved?'★ Rediģēt favorītu':'☆ Saglabāt vietu';
 }
 function renderObservation(){
  const row=forecast?.rows[selected];
  $('compareObservation').disabled=!row?.complete;
  const matches=row&&observation&&samePlace(observation,place)&&observation.time===row.time;
- const result=$('observationResult');
+ const result=$('observationResult'),hailValue=$('hailValue');
+ const cape=row?.factors.find(factor=>factor.key==='cape');
+ const shear=row?.factors.find(factor=>factor.key==='shear');
+ $('hailContext').textContent=row
+  ?`Izvēlētajā stundā · CAPE ${factorValue(cape)} · vēja bīde ${factorValue(shear)}`
+  :'Izvēlētās stundas GFS dati vēl nav pieejami.';
+ hailValue.hidden=!matches;
  if(!matches){
   result.textContent='';
-  $('hailValue').textContent='Krusas grauda diametrs · aplēse nav pieejama.';
+  hailValue.textContent='';
   return;
  }
  const diameter=display(observation.diameter,'cm',2);
- $('hailValue').textContent=`Ievadītais krusas grauda diametrs · ${diameter}.`;
+ hailValue.textContent=`Ievadītais novērojums · ${diameter}.`;
  result.textContent=`${place.name} · ${stamp(row.time)} · novērots ${diameter} · GFS ${row.complete?`${row.score} / ${FORECAST_MAX} punkti`:'punkti nav pieejami'}.`;
 }
 
-$('searchForm').onsubmit=searchPlaces;$('placeSearch').addEventListener('keydown',e=>{if(e.key==='Escape')$('searchResults').hidden=true});
+$('searchForm').onsubmit=searchPlaces;
+$('placeSearch').addEventListener('input',updateSearchButton);
+$('placeSearch').title='Ieraksti jaunu nosaukumu, lai izvēlētos citu vietu.';$('placeSearch').addEventListener('keydown',e=>{if(e.key==='Escape')$('searchResults').hidden=true});
 $('quickPlaces').addEventListener('click',event=>{
  const button=event.target.closest('button[data-place]');
  if(!button)return;
@@ -435,7 +473,7 @@ $('quickPlaces').addEventListener('click',event=>{
  choosePlace({lat,lon,name:button.dataset.name});
 });
 $('coordinateForm').onsubmit=e=>{e.preventDefault();choosePlace({lat:Number($('lat').value),lon:Number($('lon').value),name:'Izvēlētās koordinātas'})};
-$('recenter').onclick=()=>mapModule?.updateMap(place,true);$('load').onclick=()=>{loadForecast();loadRadar({refresh:true})};$('radarRefresh').onclick=()=>loadRadar({refresh:true});$('compare').onclick=compare;$('export').onclick=download;
+$('recenter').onclick=()=>mapModule?.updateMap(place,true);$('radarRefresh').onclick=()=>loadRadar({refresh:true});$('compare').onclick=compare;if(exportButton)exportButton.onclick=download;
 $('archiveForm').onsubmit=e=>{e.preventDefault();const run=$('runDate').value+'T'+$('runHour').value+':00';if(Date.parse(run+'Z')>Date.now()){state('status','Izvēlētais inicializācijas laiks vēl nav pienācis.','error');return}loadForecast(run)};
 $('forecastMax').textContent=`/ ${FORECAST_MAX}`;
 $('combinedMax').textContent=`/ ${COMBINED_MAX}`;
@@ -451,24 +489,58 @@ $('observationForm').onsubmit=event=>{
  observation={lat:place.lat,lon:place.lon,time:row.time,diameter};
  renderObservation();
 };
-$('openAdmin').onclick=()=>$('adminDialog').showModal();
-$('showGrid').checked=readLocal('hail.showGrid',false)===true;
-$('gridMeta').hidden=!$('showGrid').checked;
-$('showGrid').onchange=()=>{
- $('gridMeta').hidden=!$('showGrid').checked;
- writeLocal('hail.showGrid',$('showGrid').checked);
-};
+const scoreTicks=$('scoreTicks');
+for(let points=FORECAST_MAX;points>=0;points--){
+ const tick=document.createElement('span');
+ tick.textContent=points;
+ scoreTicks.append(tick);
+}
+$('scoreBars').style.setProperty('--score-step',`${100/FORECAST_MAX}%`);
+document.querySelector('a[href="#methodology"]').addEventListener('click',()=>{
+ $('methodology').querySelector('details').open=true;
+});
 for(const [id,panel] of [['sources','sourcesDetails'],['archive','archiveDetails']]){
  document.querySelectorAll(`a[href="#${id}"]`).forEach(link=>link.addEventListener('click',()=>{$(panel).open=true;}));
  if(window.location.hash===`#${id}`)$(panel).open=true;
 }
+const favoriteDialog=$('favoriteDialog');
+let favoritePlace=null;
 $('saveFavorite').onclick=()=>{
- const index=favorites.findIndex(item=>samePlace(item,place));
- if(index>=0)favorites.splice(index,1);
- else favorites.push(location());
+ favoritePlace=location();
+ const saved=favorites.find(item=>samePlace(item,favoritePlace));
+ $('favoriteTitle').textContent=saved?'Rediģēt favorītu':'Saglabāt favorītu';
+ $('favoriteName').value=(saved?.name??favoritePlace.name).slice(0,60);
+ $('favoriteName').setCustomValidity('');
+ $('removeFavorite').hidden=!saved;
+ favoriteDialog.showModal();
+ $('favoriteName').select();
+};
+$('favoriteName').oninput=()=>$('favoriteName').setCustomValidity('');
+$('cancelFavorite').onclick=()=>favoriteDialog.close();
+function storeFavorites(){
  writeLocal('hail.favorites',favorites);
+ favoriteDialog.close();
  renderFavorites();
+}
+$('favoriteForm').onsubmit=event=>{
+ event.preventDefault();
+ const input=$('favoriteName'),name=input.value.trim();
+ if(!name){
+  input.setCustomValidity('Ievadi favorīta nosaukumu.');
+  input.reportValidity();
+  return;
+ }
+ const item={...favoritePlace,name};
+ const index=favorites.findIndex(saved=>samePlace(saved,item));
+ if(index<0)favorites.push(item);
+ else favorites[index]=item;
+ storeFavorites();
+};
+$('removeFavorite').onclick=()=>{
+ const index=favorites.findIndex(saved=>samePlace(saved,favoritePlace));
+ if(index>=0)favorites.splice(index,1);
+ storeFavorites();
 };
 $('backToLive').onclick=()=>loadForecast();$('runDate').max=new Date().toISOString().slice(0,10);$('runDate').value=new Date(Date.now()-86400000).toISOString().slice(0,10);
 import('./map.mjs?v=green-map-1').then(m=>{mapModule=m;m.initializeMap(place,choosePlace)}).catch(()=>{$('map').textContent='Karti nevar ielādēt. Izmanto vietas meklēšanu vai koordinātas.'});
-choosePlace(place,false);
+choosePlace(place,false,false);

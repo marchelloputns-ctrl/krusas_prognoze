@@ -47,10 +47,29 @@ html {
 
 body {
   margin: 0;
-  background: radial-gradient(ellipse at 10% 0%,#31558140,transparent 41rem) no-repeat,
-    radial-gradient(ellipse at 94% 7rem,#258b6540,transparent 36rem) no-repeat,
-    repeating-linear-gradient(135deg,transparent 0 9px,#9da9cd16 10px,#a7b3dc07 11px,transparent 12px 18px),
-    linear-gradient(160deg,#141c2e,#0e1521 48%,#101928);
+  isolation: isolate;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(135deg, transparent 0 9px, #9da9cd16 10px, #a7b3dc07 11px, transparent 12px 18px),
+    linear-gradient(128deg, #141c2e 5%, #1a2a3e 25%, #0e1521 48%, #173330 72%, #101928);
+  background-size: auto, 240% 240%;
+  animation: forecast-gradient 36s ease-in-out infinite;
+}
+
+@keyframes forecast-gradient {
+  0%, 100% { background-position: 0 0, 0% 50%; }
+  50% { background-position: 0 0, 100% 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
 }
 
 a {
@@ -58,7 +77,7 @@ a {
   text-underline-offset: 3px;
 }
 
-button,input,select {
+button,input,select,textarea {
   font: inherit;
 }
 
@@ -818,11 +837,6 @@ input,select {
   text-decoration: none;
 }
 
-.radarMetric {
-  border-top: 2px solid #69d8ab;
-  background: linear-gradient(155deg,#1c3b36,#192b30 38%,var(--panel) 80%);
-}
-
 .metric .radarValue {
   font-size: 23px;
   letter-spacing: -.02em;
@@ -853,7 +867,7 @@ input,select {
   height: 104px;
   border-bottom: 1px solid #566982;
   padding-top: 10px;
-  background: repeating-linear-gradient(to top,transparent 0 24px,#8198b927 24px 25px);
+
 }
 
 .axis {
@@ -1513,11 +1527,6 @@ footer {
   background: #94a9c218;
 }
 
-.seriesBar[aria-pressed="true"] {
-  background: #69d8ab20;
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
-
 .seriesFill {
   position: absolute;
   left: 17%;
@@ -1601,7 +1610,7 @@ footer {
   display: inline-block;
   margin-left: 6px;
   color: var(--muted);
-  font-family: system-ui,sans-serif;
+  font-family: "Kumbh Sans", system-ui, sans-serif;
 }
 
 .hailSize {
@@ -1710,7 +1719,7 @@ footer {
   margin-top: 14px;
 }
 
-#adminDialog {
+#favoriteDialog {
   width: min(440px,calc(100% - 24px));
   padding: 20px;
   border: 1px solid var(--line);
@@ -1719,7 +1728,7 @@ footer {
   color: inherit;
 }
 
-#adminDialog::backdrop {
+#favoriteDialog::backdrop {
   background: #070c16b8;
 }
 
@@ -1751,4 +1760,107 @@ footer {
     display: block;
     margin-left: 0;
   }
+}
+
+.heading {
+  display: block;
+  padding: clamp(24px, 5vw, 56px) 0 28px;
+  text-align: center;
+}
+.heading h1 { margin: 0 0 10px; }
+.heading p { max-width: 40ch; margin-inline: auto; }
+.locationHeading, .locationGuide { text-align: center; }
+.locationGuide { margin: 6px 0 14px; }
+
+.searchRow { align-items: center; }
+.searchInput { gap: 12px; }
+.searchGlass {
+  flex: 0 0 22px;
+  height: 22px;
+  position: relative;
+  color: #a4c4d5;
+}
+.searchGlass::before, .searchGlass::after {
+  content: "";
+  position: absolute;
+}
+.searchGlass::before {
+  width: 10px;
+  height: 10px;
+  top: 3px;
+  left: 3px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+.searchGlass::after {
+  width: 7px;
+  height: 2px;
+  top: 16px;
+  left: 12px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+.searchInput input { height: 100%; padding: 0; }
+.searchStatus {
+  margin: 8px auto 10px;
+  text-align: center;
+}
+.locationNav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+.locationNav a.quiet {
+  min-height: 0;
+  padding: 7px 12px;
+  font-size: 13px;
+  text-decoration: none;
+}
+.locationNav a:hover { background: #29374b; }
+#exportPrivacy { flex: 1 0 100%; margin: 0; }
+
+#favoriteDialog h2 { margin: 0 0 16px; }
+.favoriteActions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.hailResult {
+  display: block;
+  color: var(--accent-hover);
+  font-size: clamp(18px, 2.2vw, 25px);
+  margin: 6px 0;
+}
+.hailEstimate > a { display: block; width: fit-content; margin-top: 8px; }
+.hailEstimate #hailValue { color: var(--accent-hover); }
+
+.scorePlot { grid-template-columns: auto auto minmax(0, 1fr); align-items: start; }
+.scoreAxisTitle {
+  align-self: start;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  padding-top: 4px;
+  margin-top: 44px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.scoreTicks {
+  height: 122px;
+  margin-top: 4px;
+  padding: 0;
+  line-height: 0;
+}
+#scoreBars {
+  background: repeating-linear-gradient(
+    to bottom,
+    #8198b927 0 1px,
+    transparent 1px var(--score-step)
+  );
+}
+
+@media (max-width: 720px) {
+  .locationNav { margin-left: 0; }
+  .scorePlot { gap: 5px; }
+}
+@media (max-width: 520px) {
+  .searchRow { flex-wrap: wrap; }
+  .searchField { flex-basis: 100%; }
+  .searchRow > .primary { width: 100%; }
 }
