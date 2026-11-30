@@ -22,16 +22,17 @@
 <meta name="theme-color" content="#081c2b"><title>Krusas risks · Karte un prognoze</title>
 <meta name="description" content="Izvēlies vietu kartē un apskati 48 stundu krusas riska prognozi, riska faktorus un datu avotus.">
 <link rel="stylesheet" href="./vendor/leaflet/leaflet.css"><link rel="stylesheet" href="./styles.css?v=dashboard-1">
+<link href="https://fonts.googleapis.com/css2?family=Kumbh+Sans:wght,YOPQ@100..900,300&display=swap" rel="stylesheet">
 <link rel="icon" href="./favicon.svg?v=hail-1" type="image/svg+xml">
 </head>
 <body><main class="shell">
 <header class="top"><a class="brand" href="#"><span class="mark" aria-hidden="true">✳</span><span>KRUSAS RISKS<small>PĒTĪJUMA PROTOTIPS</small></span></a><nav aria-label="Lapas sadaļas"><a href="#sources">Datu avoti</a><a href="#methodology">Metodika</a><button type="button" class="quiet" id="openAdmin">Admin</button></nav></header>
-<div class="heading"><div><h1>Krusas riska prognoze</h1><p>Atrodi vietu vai novieto piespraudi kartē.</p></div></div>
+<div class="heading"><div><h1>Krusas riska prognozes</h1><p>Izvēlies prognozes vietu un novieto piespraudi kartē.</p></div></div>
 
 <section class="locationPanel" aria-labelledby="locationHeading">
 <h2 id="locationHeading" class="visuallyHidden">Izvēlies vietu</h2>
-<form id="searchForm" class="searchRow"><div class="searchField"><label for="placeSearch">Vieta</label><div class="searchInput"><span aria-hidden="true">⌕</span><input id="placeSearch" type="search" placeholder="Pilsēta vai ciems, piem., Jaunmārupe" autocomplete="off" minlength="2" required aria-describedby="searchStatus locationPrivacy"></div></div><button id="searchButton" class="primary" type="submit">Meklēt vietu</button></form>
-<p id="searchStatus" class="small searchStatus" role="status">Meklē pēc nosaukuma Latvijā vai citur pasaulē.</p>
+<form id="searchForm" class="searchRow"><div class="searchField"><p id="searchStatus" class="small searchStatus" role="status">Ievadi atrašanās vietu Latvijā vai citur pasaulē:</p><div class="searchInput"><span aria-hidden="true">⌕</span><input id="placeSearch" type="search" placeholder="Pilsēta vai ciems, piem., Jaunmārupe" autocomplete="off" minlength="2" required aria-describedby="searchStatus locationPrivacy"></div></div><button id="searchButton" class="primary" type="submit">Meklēt vietu</button></form>
+
 <p id="locationPrivacy" class="small">
   Meklējot vietu, pārlūks nosūta ievadīto nosaukumu Open‑Meteo. Prognozes pieprasījumā tas nosūta izvēlētās koordinātas. Kartes attēlus pārlūks ielādē no OpenStreetMap. OPERA kadrus pārlūks ielādē no šīs lapas vai EUMETNET ORD. Radara pikseli tas nolasa lokāli pārlūkā. RainViewer rezerves pieprasījumā tiek nosūtīts izvēlētās kartes flīzes numurs.
   <a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener">Open‑Meteo privātums</a> ·
