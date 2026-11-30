@@ -1,4 +1,4 @@
-import {MODEL_VERSION,FORECAST_WEIGHTS,FORECAST_MAX,RADAR_MAX,COMBINED_MAX,forecastUrl,parseForecast,riskLevel,riskLabel,radarPoints,combineRadar} from './model.mjs?v=odim-2';
+import {MODEL_VERSION,FORECAST_WEIGHTS,FORECAST_MAX,RADAR_MAX,COMBINED_MAX,forecastUrl,parseForecast,riskLevel,riskLabel,radarPoints,combineRadar} from './model.mjs?v=live-radar-1';
 const $=id=>document.getElementById(id);
 const formatter=new Intl.DateTimeFormat('lv-LV',{timeZone:'Europe/Riga',timeZoneName:'shortOffset',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 const stamp=t=>t&&Number.isFinite(new Date(t).getTime())?formatter.format(new Date(t)):'—';
@@ -13,7 +13,7 @@ let forecastAbort=null,radarAbort=null,searchAbort=null,comparisonModels=null;
 let nextRadarRefresh=0;
 let radarHistory=null,historyRequest=null,radarSelection=null;
 const isRadarChart=()=>$('chartMetric').value==='dbz';
-const radarClient=()=>import('./radar-client.mjs?v=odim-2');
+const radarClient=()=>import('./radar-client.mjs?v=live-radar-1');
 const reserveClient=()=>import('./rainviewer.mjs');
 const hasOperaValue=frame=>['ok','undetect'].includes(frame?.status);
 const isRecentFrame=frame=>Date.now()-Date.parse(frame?.observedAt)<=30*60_000;
@@ -265,13 +265,18 @@ function renderRadar(){
  $('radarSource').textContent=kaia?'Sürgavere · KAIA':radar.access?.startsWith('Tiešā')?'EUMETNET OPERA · ORD rezerve':'EUMETNET OPERA';
  const age=(Date.now()-Date.parse(radar.observedAt))/60000,fresh=Number.isFinite(age)&&age<=30&&age>=-5,valid=['ok','undetect'].includes(radar.status);
  $('radarAge').textContent=Number.isFinite(age)?`${Math.max(0,Math.round(age))} min`:'—';$('radarFetched').textContent=stamp(radar.fetchedAt);$('radarTime').textContent=radar.observedAt?stamp(radar.observedAt)+' · novērojums':'—';$('radarGrid').textContent=radar.resolution?`${Math.round(radar.resolution)} m · ${kaia?'Sürgavere':'OPERA'}`:'—';$('radarAccess').textContent=radar.access||'EUMETNET OPERA';
- $('dbz').textContent=radar.status==='ok'?display(radar.dbz,'dBZ',1):radar.status==='undetect'?'0 dBZ':radar.status==='outside'?'Ārpus pārklājuma':radar.status==='stale'?'Nav svaiga kadra':'Nav derīga pikseļa';
+ const last=radar.lastMeasurement;
+ $('dbz').textContent=last
+  ?last.status==='undetect'?'0 dBZ':display(last.dbz,'dBZ',1)
+  :radar.status==='ok'?display(radar.dbz,'dBZ',1):radar.status==='undetect'?'0 dBZ':radar.status==='outside'?'Ārpus pārklājuma':radar.status==='stale'?'Nav svaiga kadra':'Nav derīga pikseļa';
  const points=radarPoints(radar);
  const outdated=radar.status==='stale'||(valid&&!fresh);
- $('radarPoint').textContent=outdated?'Kadrs novecojis':kaia?'Rezerves mērījums':points===null?'Nav aktuāla vērtējuma':`${points?'+':''}${points} radara punkti`;
+ $('radarPoint').textContent=outdated?'Kadrs novecojis':kaia&&valid?'Rezerves mērījums':points===null?'Nav aktuāla vērtējuma':`${points?'+':''}${points} radara punkti`;
  $('radarPoint').className='point'+(points?'':' no');
  if(radar.status==='stale'){
-  const message='Publicētais OPERA kadrs ir vecāks par 30 minūtēm. Rezerves piekļuvē svaigu kadru neizdevās nolasīt.';
+  const message=last
+   ?'Rādīts pēdējais nolasāmais mērījums ar tā sākotnējo laiku. Īstermiņa vērtējumam vajadzīgs svaigs kadrs.'
+   :`Pēdējais publicētais ${kaia?'Sürgavere':'OPERA'} kadrs ir vecāks par 30 minūtēm. Gaida atjaunotus datus.`;
   $('radarDetail').textContent=message;
   state('radarStatus',message,'warning');
   return;
@@ -291,7 +296,7 @@ function refreshRadarAge(){
  if(!document.hidden&&!radarAbort&&Date.now()>=nextRadarRefresh)loadRadar();
 }
 setInterval(refreshRadarAge,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshRadarAge()});
-async function loadRadar(){
+async function loadRadar({refresh=false}={}){
  nextRadarRefresh=Date.now()+5*60_000;
  const loc=location(),seq=++radarSeq;radarAbort?.abort();const controller=new AbortController();radarAbort=controller;const timer=setTimeout(()=>controller.abort(),55000);radar=null;radarError=null;
  for(const id of ['radarTime','radarFetched','radarAge','radarGrid','radarAccess'])$(id).textContent='—';$('radarDownload').hidden=true;$('radarSep').hidden=true;$('radarRefresh').disabled=true;state('radarStatus',`Ielādē radara novērojumu: ${loc.name}…`);renderRadar();updateCombined();
@@ -300,13 +305,13 @@ async function loadRadar(){
   const operaSignal=AbortSignal.any([controller.signal,AbortSignal.timeout(25_000)]);
   try{
    const {readPublishedRadar}=await radarClient();
-   result=await readPublishedRadar(loc.lat,loc.lon,operaSignal);
+   result=await readPublishedRadar(loc.lat,loc.lon,operaSignal,{refresh});
   }catch(error){controller.signal.throwIfAborted();}
   if(!hasOperaValue(result)){
    try{
     const {rainViewerFrames}=await reserveClient();
     const [reserve]=await rainViewerFrames(loc.lat,loc.lon,controller.signal);
-    if(reserve&&(!result||reserve.dbz!==null||result.status==='stale'))result=reserve;
+    if(reserve&&(!result||reserve.dbz!==null||(result.status==='stale'&&!result.lastMeasurement)))result=reserve;
    }catch(error){controller.signal.throwIfAborted();}
   }
   if(seq!==radarSeq)return;
@@ -351,7 +356,7 @@ function download(){
 $('searchForm').onsubmit=searchPlaces;$('placeSearch').addEventListener('keydown',e=>{if(e.key==='Escape')$('searchResults').hidden=true});
 document.querySelectorAll('[data-place]').forEach(b=>{b.onclick=()=>{const [lat,lon]=b.dataset.place.split(',').map(Number);choosePlace({lat,lon,name:b.dataset.name})}});
 $('coordinateForm').onsubmit=e=>{e.preventDefault();choosePlace({lat:Number($('lat').value),lon:Number($('lon').value),name:'Izvēlētās koordinātas'})};
-$('recenter').onclick=()=>mapModule?.updateMap(place,true);$('load').onclick=()=>{loadForecast();loadRadar()};$('radarRefresh').onclick=loadRadar;$('compare').onclick=compare;$('export').onclick=download;
+$('recenter').onclick=()=>mapModule?.updateMap(place,true);$('load').onclick=()=>{loadForecast();loadRadar({refresh:true})};$('radarRefresh').onclick=()=>loadRadar({refresh:true});$('compare').onclick=compare;$('export').onclick=download;
 $('archiveForm').onsubmit=e=>{e.preventDefault();const run=$('runDate').value+'T'+$('runHour').value+':00';if(Date.parse(run+'Z')>Date.now()){state('status','Izvēlētais inicializācijas laiks vēl nav pienācis.','error');return}loadForecast(run)};
 $('forecastMax').textContent=`/ ${FORECAST_MAX}`;
 $('combinedMax').textContent=`/ ${COMBINED_MAX}`;

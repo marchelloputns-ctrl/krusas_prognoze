@@ -50,10 +50,10 @@ export function radarPoints(radar,now=Date.now()){
 }
 export function combineRadar(radar,forecast,now=Date.now()){
  if(forecast?.run)return {score:null,reason:'Arhīva prognozei aktuālā radara punktus nepievieno.'};
+ if(radar?.status==='stale')return {score:null,reason:'Pēdējais publicētais radara kadrs ir novecojis.'};
  if(radar?.provider==='kaia')return {score:null,reason:'Pieejams Sürgavere rezerves mērījums. Punktu summai vajadzīgs aktuāls OPERA mērījums.'};
  if(radar?.status==='alternate')return {score:null,reason:'Pieejama RainViewer rezerves karte. Punktu summai vajadzīgs aktuāls OPERA mērījums.'};
  if(radar?.status==='outside')return {score:null,reason:'Vieta ir ārpus OPERA Eiropas radara kompozīta režģa.'};
- if(radar?.status==='stale')return {score:null,reason:'Jaunākais publicētais OPERA kadrs ir novecojis.'};
  if(radar&&forecast&&(Math.abs(radar.latitude-forecast.lat)>0.0001||Math.abs(radar.longitude-forecast.lon)>0.0001))return {score:null,reason:'Prognozei un radaram atšķiras izvēlētā vieta.'};
  if(!radar||radar.provider==='kaia'||!['ok','undetect'].includes(radar.status))return {score:null,reason:'Nav derīgu radara datu šajā vietā.'};
  const age=(now-Date.parse(radar.observedAt))/60000;
