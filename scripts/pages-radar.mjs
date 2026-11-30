@@ -34,11 +34,12 @@ async function publishKaia(candidate,radarDirectory){
   if(!source.byteLength||source.byteLength>MAX_RADAR_FILE_BYTES)throw Error('Nederīgs KAIA kadra izmērs.');
   const body=await convertOdim(source,candidate.observedAt,'kaia');
   const image=await (await fromArrayBuffer(body)).getImage();
-  const {observedAt}=radarImageMetadata(image,candidate.sourceUrl,{provider:'kaia'});
+  const {observedAt,meta}=radarImageMetadata(image,candidate.sourceUrl,{provider:'kaia'});
   const {status,dbz}=await sampleImage(image,56.889,23.958);
+  const valmiera=await sampleImage(image,57.54,25.43);
   const asset='kaia-'+observedAt.replace(/[-:]/g,'').slice(0,15)+'.tiff';
   await writeFile(join(radarDirectory,asset),Buffer.from(body));
-  console.log(`Sürgavere DBZH ${observedAt} · Jaunmārupe: ${status} ${dbz??''}`);
+  console.log(`${meta.prodname} ${observedAt} · Jaunmārupe: ${status} ${dbz??''} · Valmiera: ${valmiera.status} ${valmiera.dbz??''}`);
   return {asset,observedAt,provider:'kaia',sourceUrl:candidate.sourceUrl,catalogUrl:kaiaCatalogUrl};
  }catch(error){
   console.warn(`KAIA ${candidate.observedAt}: ${error.message}`);

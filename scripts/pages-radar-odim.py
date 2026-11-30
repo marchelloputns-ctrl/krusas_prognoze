@@ -31,7 +31,7 @@ def decode(source_path, target_path, expected_time, provider="opera"):
     # Legacy national ODIM files put the band calibration in dataset/what.
     if not rasters:
         rasters = [(f'HDF5:"{source_path}"://dataset1/data1/data', "")]
-    fields = None
+    fields = []
     for raster_name, _ in sorted(rasters, key=lambda item: [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", item[0])]):
         path = raster_name.rsplit("://", 1)[-1]
         if not path.endswith("/data"):
@@ -40,14 +40,14 @@ def decode(source_path, target_path, expected_time, provider="opera"):
         for length in range(len(groups), 0, -1):
             prefix = "_".join(groups[:length]) + "_what_"
             if metadata.get(prefix + "quantity", "").strip() == "DBZH":
-                fields = (raster_name, groups[0], prefix)
+                fields.append((raster_name, groups[0], prefix))
                 break
-        if fields:
+        if fields and not reserve:
             break
     if not fields:
         quantities = [f"{key}={value}" for key, value in metadata.items() if key.endswith("_what_quantity")]
         raise ValueError("ODIM DBZH raster was not found. " + "; ".join(quantities[:8]) + " · " + "; ".join(name.rsplit('://', 1)[-1] for name, _ in rasters[:8]))
-    raster_name, dataset, prefix = fields
+    raster_name, dataset, _ = fields[0]
     product = metadata.get(f"{dataset}_what_product", "").strip()
     if product not in (("CAPPI", "PCAPPI", "MAX", "PPI") if reserve else ("MAX",)):
         raise ValueError("Unexpected ODIM DBZH product: " + str(product))
@@ -78,16 +78,28 @@ def decode(source_path, target_path, expected_time, provider="opera"):
     if not all(isfinite(n) for n in (origin_x, origin_y, dx, dy)) or not (dx > 0 and dy > 0):
         raise ValueError("Invalid ODIM grid geometry")
 
-    scale = float(metadata[prefix + "gain"])
-    offset = float(metadata[prefix + "offset"])
-    nodata = float(metadata[prefix + "nodata"])
-    undetect = float(metadata[prefix + "undetect"])
-    if not all(isfinite(n) for n in (scale, offset)) or scale <= 0:
-        raise ValueError("Invalid ODIM reflectivity calibration")
-    raw = raster.ReadAsArray()
-    dbz = raw.astype(np.float32) * scale + offset
-    dbz[raw == undetect] = UNDETECT
-    dbz[raw == nodata] = NODATA
+    dbz = np.full((rows, cols), NODATA, dtype=np.float32)
+    layers = 0
+    for name, layer, prefix in fields:
+        raster_layer = raster if name == raster_name else gdal.Open(name)
+        if (raster_layer.RasterXSize, raster_layer.RasterYSize) != (cols, rows):
+            continue
+        if any(
+            metadata.get(f"{layer}_{key}", value) != value
+            for key, value in geography.items() if key.startswith("where_")
+        ):
+            continue
+        scale, offset, nodata, undetect = (float(metadata[prefix + key]) for key in ("gain", "offset", "nodata", "undetect"))
+        if not all(isfinite(n) for n in (scale, offset)) or scale <= 0:
+            raise ValueError("Invalid ODIM reflectivity calibration")
+        raw = raster_layer.ReadAsArray()
+        values = raw.astype(np.float32) * scale + offset
+        values[raw == undetect] = UNDETECT
+        values[(raw == nodata) | ~np.isfinite(values)] = NODATA
+        np.maximum(dbz, values, out=dbz)
+        layers += 1
+    if not layers:
+        raise ValueError("No aligned DBZH raster layers")
 
     options = ["TILED=YES", "COMPRESS=DEFLATE", "PREDICTOR=3"]
     driver = gdal.GetDriverByName("MEM" if reserve else "GTiff")
@@ -98,8 +110,8 @@ def decode(source_path, target_path, expected_time, provider="opera"):
         "date": nominal.strftime("%Y%m%d"),
         "time": nominal.strftime("%H%M%S"),
         "object": "COMP",
-        "product": product,
-        "prodname": "Sürgavere DBZH · " + product if reserve else "OPERA maximum reflectivity composite · ODIM HDF5",
+        "product": "MAX" if layers > 1 else product,
+        "prodname": f"Sürgavere DBZH · {layers} ODIM layers" if reserve else "OPERA maximum reflectivity composite · ODIM HDF5",
     })
     output = result.GetRasterBand(1)
     output.SetDescription("DBZH")

@@ -87,7 +87,7 @@ export async function readPublishedRadar(lat,lon,signal){
      fallbackResult=await sampleFrame(latest,lat,lon,signal);
     }
    }
-   if(fallbackResult)return fallbackResult;
+   if(fallbackResult&&(latest.provider!=='kaia'||['ok','undetect'].includes(fallbackResult.status)))return fallbackResult;
   }
  }catch(error){signal?.throwIfAborted();}
  // A delayed Pages deployment is independent of the real-time ORD catalogue.
@@ -98,8 +98,10 @@ export async function readPublishedRadar(lat,lon,signal){
    if(result)return result;
   }
  }catch(error){signal?.throwIfAborted();}
+ if(fallbackResult)return fallbackResult;
  if(latest&&!isFresh(latest)){
-  return {...provenance(latest,'GitHub Pages · pēdējais publicētais OPERA kadrs'),
+  const access=latest.provider==='kaia'?'GitHub Pages · pēdējais Sürgavere kadrs':'GitHub Pages · pēdējais publicētais OPERA kadrs';
+  return {...provenance(latest,access),provider:latest.provider,
    status:'stale',dbz:null,observedAt:latest.observedAt,fetchedAt:new Date().toISOString(),latitude:lat,longitude:lon};
  }
  throw Error('Neizdevās nolasīt aktuālu kadru no GitHub Pages vai EUMETNET rezerves krātuvēm.');
