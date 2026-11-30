@@ -31,7 +31,7 @@ async function publishKaia(candidate,radarDirectory){
   const response=await fetch(candidate.sourceUrl,{redirect:'error',signal:AbortSignal.timeout(15_000)});
   if(!response.ok)throw Error(`KAIA HTTP ${response.status}.`);
   const source=await response.arrayBuffer();
-  if(!source.byteLength||source.byteLength>MAX_RADAR_FILE_BYTES)throw Error('Nederīgs KAIA kadra izmērs.');
+  if(!source.byteLength||source.byteLength>3*MAX_RADAR_FILE_BYTES)throw Error('Nederīgs KAIA kadra izmērs.');
   const body=await convertOdim(source,candidate.observedAt,'kaia');
   const image=await (await fromArrayBuffer(body)).getImage();
   const {observedAt,meta}=radarImageMetadata(image,candidate.sourceUrl,{provider:'kaia'});
@@ -97,12 +97,15 @@ const slots=recentRadarSlots(catalog?.urls??[]);
 const isFresh=frame=>Date.now()-Date.parse(frame.observedAt)<=RADAR_FRESH_MS;
 let frames=(await Promise.all(slots.map(slot=>publishSlot(slot,radarDirectory,catalog.url)))).filter(Boolean);
 if(!frames.some(isFresh)){
- try{
-  const reserve=await getKaiaFrames();
-  console.log(`KAIA Sürgavere catalogue: ${reserve.length} recent CAP frames.`);
-  const results=await Promise.all(reserve.map(frame=>publishKaia(frame,radarDirectory)));
-  frames=[...frames,...results.filter(Boolean)].sort((a,b)=>b.observedAt.localeCompare(a.observedAt));
- }catch(error){console.warn(error.message);}
+ for(const phenomenon of ['VOL','CAP']){
+  try{
+   const reserve=await getKaiaFrames(Date.now(),phenomenon);
+   console.log(`KAIA Sürgavere catalogue: ${reserve.length} recent ${phenomenon} frames.`);
+   const results=await Promise.all(reserve.map(frame=>publishKaia(frame,radarDirectory)));
+   frames=[...frames,...results.filter(Boolean)].sort((a,b)=>b.observedAt.localeCompare(a.observedAt));
+   if(results.filter(Boolean).some(isFresh))break;
+  }catch(error){console.warn(error.message);}
+ }
 }
 await writeFile(join(radarDirectory,'latest.json'),JSON.stringify({...frames[0],frames})+'\n');
 if(process.env.GITHUB_OUTPUT){
