@@ -9,6 +9,7 @@ import {build} from 'vite';
 import {
  MAX_RADAR_FILE_BYTES,RADAR_FRESH_MS,dateFromMetadata,getRadarCatalog,projectionFor,radarImageMetadata,recentRadarSlots,sampleImage,
 } from '../lib/radar.mjs';
+import {publishMesh} from './pages-radar-mesh.mjs';
 import {getKaiaFrames,kaiaCatalogUrl} from './pages-radar-kaia.mjs';
 
 const pagesOrigin='https://marchelloputns-ctrl.github.io';
@@ -85,6 +86,7 @@ if(!output)throw Error('Norādi sagatavotās GitHub Pages lapas mapi.');
 const destination=resolve(output);
 const radarDirectory=join(destination,'radar');
 await mkdir(radarDirectory,{recursive:true});
+const meshPublication=publishMesh(radarDirectory);
 
 let catalog;
 try{
@@ -120,6 +122,7 @@ if(process.env.GITHUB_OUTPUT){
  await appendFile(process.env.GITHUB_OUTPUT,`has_fresh_radar=${hasFreshRadar}\n`);
 }
 
+await meshPublication;
 await build({
  configFile:false,
  publicDir:false,
