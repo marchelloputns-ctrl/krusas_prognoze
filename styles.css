@@ -179,6 +179,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 
 .eyebrow {
   font-size: 11px;
+  text-align: center;
   letter-spacing: .13em;
   font-weight: 650;
   color: #adc5de;
