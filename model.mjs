@@ -50,6 +50,7 @@ export function radarPoints(radar,now=Date.now()){
 }
 export function combineRadar(radar,forecast,now=Date.now()){
  if(forecast?.run)return {score:null,reason:'Arhīva prognozei aktuālā radara punktus nepievieno.'};
+ if(radar?.status==='alternate')return {score:null,reason:'Pieejama RainViewer rezerves karte. Punktu summai vajadzīgs aktuāls OPERA mērījums.'};
  if(radar?.status==='outside')return {score:null,reason:'Vieta ir ārpus OPERA Eiropas radara kompozīta režģa.'};
  if(radar?.status==='stale')return {score:null,reason:'Jaunākais publicētais OPERA kadrs ir novecojis.'};
  if(radar&&forecast&&(Math.abs(radar.latitude-forecast.lat)>0.0001||Math.abs(radar.longitude-forecast.lon)>0.0001))return {score:null,reason:'Prognozei un radaram atšķiras izvēlētā vieta.'};

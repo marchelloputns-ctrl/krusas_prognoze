@@ -11,14 +11,17 @@
   img-src 'self' data: https://tile.openstreetmap.org;
   connect-src 'self' https://api.open-meteo.com
               https://geocoding-api.open-meteo.com
-              https://single-runs-api.open-meteo.com;
+              https://single-runs-api.open-meteo.com
+              https://api.meteogate.eu https://s3.waw3-1.cloudferro.com
+              https://object-store.os-api.cci1.ecmwf.int
+              https://api.rainviewer.com https://tilecache.rainviewer.com;
   base-uri 'none';
   form-action 'none';
 ">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#081c2b"><title>Krusas risks · Karte un prognoze</title>
 <meta name="description" content="Izvēlies vietu kartē un apskati 48 stundu krusas riska prognozi, riska faktorus un datu avotus.">
-<link rel="stylesheet" href="./vendor/leaflet/leaflet.css"><link rel="stylesheet" href="./styles.css?v=review-method-1">
+<link rel="stylesheet" href="./vendor/leaflet/leaflet.css"><link rel="stylesheet" href="./styles.css?v=radar-series-1">
 </head>
 <body><main class="shell">
 <header class="top"><a class="brand" href="#"><span class="mark" aria-hidden="true">✳</span><span>KRUSAS RISKS<small>PĒTĪJUMA PROTOTIPS</small></span></a><nav aria-label="Lapas sadaļas"><a href="#sources">Datu avoti</a><a href="#methodology">Metodika</a></nav></header>
@@ -29,7 +32,7 @@
 <form id="searchForm" class="searchRow"><div class="searchField"><label for="placeSearch">Vieta</label><div class="searchInput"><span aria-hidden="true">⌕</span><input id="placeSearch" type="search" placeholder="Pilsēta vai ciems, piem., Jaunmārupe" autocomplete="off" minlength="2" required aria-describedby="searchStatus locationPrivacy"></div></div><button id="searchButton" class="primary" type="submit">Meklēt vietu</button></form>
 <p id="searchStatus" class="small searchStatus" role="status">Meklē pēc nosaukuma Latvijā vai citur pasaulē.</p>
 <p id="locationPrivacy" class="small">
-  Meklējot vietu, pārlūks nosūta ievadīto nosaukumu Open‑Meteo. Prognozes pieprasījumā tas nosūta izvēlētās koordinātas. Kartes attēlus pārlūks ielādē no OpenStreetMap. OPERA radara kadru pārlūks ielādē no šīs lapas un nolasa pikseli izvēlētajās koordinātās.
+  Meklējot vietu, pārlūks nosūta ievadīto nosaukumu Open‑Meteo. Prognozes pieprasījumā tas nosūta izvēlētās koordinātas. Kartes attēlus pārlūks ielādē no OpenStreetMap. OPERA kadrus pārlūks ielādē no šīs lapas vai EUMETNET ORD. Radara pikseli tas nolasa lokāli pārlūkā. RainViewer rezerves pieprasījumā tiek nosūtīts izvēlētās kartes flīzes numurs.
   <a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener">Open‑Meteo privātums</a> ·
   <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener">OpenStreetMap privātums</a>
 </p>
@@ -91,11 +94,41 @@
   </details>
 </section>
 
-<section class="factorSection" aria-labelledby="factorsHeading"><div class="sectionHeading"><h2 id="factorsHeading">Riska faktori</h2><span id="factorTime" class="small">—</span></div><div class="factorGrid"><div id="metrics" class="forecastMetrics"></div><article class="metric radarMetric"><div class="metricTop"><span class="label">Radara atstarojamība</span><span class="kind">NOVĒROJUMS</span></div><b id="dbz" class="radarValue">—</b><span id="radarPoint" class="point no">Gaida datus</span><small id="radarTime">—</small><a class="metricSource" href="#radarDetails">EUMETNET OPERA · MeteoGate ↗</a></article></div><p class="factorNote">CAPE, LI, 0 °C izotermas augstums un vēja bīde attiecas uz izvēlēto prognozes stundu. OPERA kartītē redzams aktuālais radara novērojums.</p></section>
+<section class="factorSection" aria-labelledby="factorsHeading"><div class="sectionHeading"><h2 id="factorsHeading">Riska faktori</h2><span id="factorTime" class="small">—</span></div><div class="factorGrid"><div id="metrics" class="forecastMetrics"></div><article class="metric radarMetric"><div class="metricTop"><span class="label">Radara atstarojamība</span><span class="kind">NOVĒROJUMS</span></div><b id="dbz" class="radarValue">—</b><span id="radarPoint" class="point no">Gaida datus</span><small id="radarTime">—</small><a class="metricSource" href="#radarDetails"><span id="radarSource">EUMETNET OPERA</span> ↗</a></article></div><p class="factorNote">CAPE, LI, 0 °C izotermas augstums un vēja bīde attiecas uz izvēlēto prognozes stundu. OPERA kartītē redzams aktuālais radara novērojums.</p></section>
 
-<section class="panel chartPanel"><div class="sectionHeading"><div><h2>GFS prognozes punktu dinamika</h2><p class="small">Izvēlies stundu grafikā. Punkti aprēķināti no četriem GFS faktoriem. Laiki attēloti Latvijas laika joslā.</p></div><span class="badge" id="chartBadge">Nākamās 48 h</span></div><div class="chartScroll"><div class="bars" id="bars"></div><div class="axis"><span id="start">—</span><span id="end">—</span></div></div><p id="gridMeta" class="tiny">—</p></section>
+<section class="panel chartPanel" id="parameterChart" aria-labelledby="chartHeading">
+  <div class="sectionHeading">
+    <div>
+      <h2 id="chartHeading">Parametru dinamika</h2>
+      <p id="chartHelp" class="small">Klikšķini uz stabiņa, lai fiksētu prognozes stundu.</p>
+    </div>
+    <label class="chartControl" for="chartMetric">Grafika rādītājs
+      <select id="chartMetric">
+        <option value="score">GFS riska punkti</option>
+        <option value="cape">CAPE</option>
+        <option value="li">Celšanās indekss (LI)</option>
+        <option value="flh">0 °C izotermas augstums</option>
+        <option value="shear">Vēja bīde</option>
+        <option value="dbz">Radara atstarojamība (dBZ)</option>
+      </select>
+    </label>
+  </div>
+  <div class="chartReadout">
+    <span class="badge" id="chartBadge">Nākamās 48 h</span>
+    <output id="chartValue" for="chartMetric" class="small" aria-live="polite"></output>
+  </div>
+  <p id="chartEmpty" class="small" role="status">Ielādē GFS prognozi…</p>
+  <div id="chartPlot" class="chartPlot" hidden>
+    <div id="chartScale" class="chartScale" aria-hidden="true"><span id="chartMax"></span><span id="chartMin"></span></div>
+    <div class="chartScroll">
+      <div class="bars" id="bars" role="group" aria-label="Grafika laika punkti"></div>
+      <div class="axis"><span id="start">—</span><span id="end">—</span></div>
+    </div>
+  </div>
+  <p id="gridMeta" class="tiny">—</p>
+</section>
 
-<section id="radarDetails" class="panel detailPanel"><details><summary>Radara dati un atstarojamības skaidrojums</summary><div class="radarHeader"><p id="radarStatus" class="statusLine" role="status" aria-live="polite">Ielādē OPERA radara novērojumu…</p><button id="radarRefresh" class="secondary" type="button">Atjaunot radaru</button></div><div class="twoColumns"><div><p id="radarDetail"><a href="https://www.eumetnet.eu/observations/opera-radar-animation/" target="_blank" rel="noopener">Atvērt EUMETNET OPERA radara kopskatu</a></p><div class="infoBox"><b>Ko nozīmē radara vērtības?</b><p><strong>0 dBZ</strong> kartītē rāda arī tad, ja radara signāls ir zem noteikšanas sliekšņa. Šajā gadījumā tā ir vienkāršota attēlošanas vērtība; sākotnējos datos saglabājas avota atzīme <code>undetect</code>, bez precīzas skaitliskas dBZ vērtības. <strong>Nav datu</strong> nozīmē trūkstošu pikseli vai nesasniedzamu avotu.</p><p>Windy un OPERA var izmantot atšķirīgus radara produktus, apstrādi un kadrus. Salīdzini vienu vietu un novērojuma laiku. JSON eksportā ir saglabāti sākotnējie dati.</p></div></div><div><dl class="metaList"><div><dt>Dati saņemti</dt><dd id="radarFetched">—</dd></div><div><dt>Novērojuma vecums</dt><dd id="radarAge">—</dd></div><div><dt>Režģis</dt><dd id="radarGrid">—</dd></div><div><dt>Piekļuves avots</dt><dd id="radarAccess">—</dd></div></dl><a id="radarDownload" hidden target="_blank" rel="noopener">Atvērt oriģinālo radara failu ↗</a><span id="radarSep" hidden> · </span><a href="https://eumetnet.github.io/openradardata-documentation/" target="_blank" rel="noopener">Dokumentācija ↗</a><p class="small">Novērojumu pēc 30 minūtēm vairs neizmanto kopējā vērtējumā. Liels dBZ pats par sevi neapstiprina krusu.</p></div></div></details></section>
+<section id="radarDetails" class="panel detailPanel"><details><summary>Radara dati un atstarojamības skaidrojums</summary><div class="radarHeader"><p id="radarStatus" class="statusLine" role="status" aria-live="polite">Ielādē OPERA radara novērojumu…</p><button id="radarRefresh" class="secondary" type="button">Atjaunot radaru</button></div><div class="twoColumns"><div><p id="radarDetail"><a href="https://www.eumetnet.eu/observations/opera-radar-animation/" target="_blank" rel="noopener">Atvērt EUMETNET OPERA radara kopskatu</a></p><div class="infoBox"><b>Ko nozīmē radara vērtības?</b><p><strong>0 dBZ</strong> kartītē rāda arī tad, ja radara signāls ir zem noteikšanas sliekšņa. Šajā gadījumā tā ir vienkāršota attēlošanas vērtība; sākotnējos datos saglabājas avota atzīme <code>undetect</code>, bez precīzas skaitliskas dBZ vērtības. <strong>Nav datu</strong> nozīmē trūkstošu pikseli vai nesasniedzamu avotu. Ja pēdējais publicētais kadrs ir vecs, lapa mēģina nolasīt svaigu DBZH kadru tieši no ORD. Radara grafikā redzami pēdējās stundas kadri. Ja OPERA kadri nav pieejami, tiek izmantots <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a> rezerves attēls ar aptuvenu dBZ nolasījumu no krāsu paletes. Īstermiņa punktus aprēķina no OPERA datiem.</p><p>Windy un OPERA var izmantot atšķirīgus radara produktus, apstrādi un kadrus. Salīdzini vienu vietu un novērojuma laiku. JSON eksportā ir saglabāti sākotnējie dati.</p></div></div><div><dl class="metaList"><div><dt>Dati saņemti</dt><dd id="radarFetched">—</dd></div><div><dt>Novērojuma vecums</dt><dd id="radarAge">—</dd></div><div><dt>Režģis</dt><dd id="radarGrid">—</dd></div><div><dt>Piekļuves avots</dt><dd id="radarAccess">—</dd></div></dl><a id="radarDownload" hidden target="_blank" rel="noopener">Atvērt oriģinālo radara failu ↗</a><span id="radarSep" hidden> · </span><a href="https://eumetnet.github.io/openradardata-documentation/" target="_blank" rel="noopener">Dokumentācija ↗</a><p class="small">Novērojumu pēc 30 minūtēm vairs neizmanto kopējā vērtējumā. Liels dBZ pats par sevi neapstiprina krusu.</p></div></div></details></section>
 
 <div class="lower"><section class="panel"><h2>Salīdzināt modeļus</h2><p class="small">Tā pati vieta un izvēlētā stunda. Modeļu aprēķina laiki un pieejamie parametri var atšķirties.</p><button class="secondary" id="compare" type="button" disabled>Ielādēt salīdzinājumu</button><div id="comparison" class="comparison" aria-live="polite"></div><p class="tiny">Nepilnam rādītāju komplektam punktu summu nepiešķir.</p></section><section class="panel"><h2>Agrāks GFS aprēķins</h2><p class="small">Izvēlies inicializācijas laiku UTC, lai pārbaudītu konkrētā aprēķina 48 stundu prognozi.</p><form id="archiveForm" class="archiveForm"><label>Datums (no 02.04.2026.)<input id="runDate" type="date" min="2026-04-02" required></label><label>Stunda UTC<select id="runHour"><option value="00">00:00</option><option value="06">06:00</option><option value="12">12:00</option><option value="18">18:00</option></select></label><button class="secondary" id="archiveLoad" type="submit">Ielādēt aprēķinu</button></form><button id="backToLive" class="textButton" type="button" hidden>Atgriezties pie aktuālās prognozes</button><p class="tiny">Inicializācija nav publicēšanas laiks. Daļai aprēķinu dati var trūkt. Arhīva vērtējumā pašreizējo radaru neizmanto.</p><a class="small" href="#caseStudy">Skatīt salīdzinājumu ar krusas novērojumu ↓</a></section></div>
 
@@ -126,4 +159,4 @@
 
 <section id="methodology" class="panel detailPanel"><details><summary>Metodika un datu kvalitāte</summary><div class="twoColumns"><div><h3>Pētījuma sliekšņi</h3><ul><li>CAPE &gt; 1000 J/kg: +2</li><li>LI ≤ −4: +2</li><li>0 °C izotermas augstums ≤ 3000 m virs jūras: +2</li><li>Vēja bīde &gt; 10 m/s: +1</li><li>Radara atstarojamība &gt; 55 dBZ: +2</li></ul><p>Vēja bīde ir vēja vektoru starpības modulis starp 10 m un 6 km virs modeļa režģa virsmas. Aprēķins ir <code>√((u₆ₖₘ − u₁₀ₘ)² + (v₆ₖₘ − v₁₀ₘ)²)</code>, kur u ir austrumu un v ziemeļu virziena komponente. Dotais vēja virziens apzīmē to, no kurienes vējš pūš.</p><p>Vēju 6 km augstumā interpolē no 600, 500 un 400 hPa profila pēc ģeopotenciālā augstuma. 500 hPa līmeņa augstums mainās. Ja profils neaptver vajadzīgo augstumu, pilna punktu summa nav pieejama.</p><p>Skalas maksimums ir 7 punkti GFS prognozei un 9 punkti vērtējumam ar radaru. Kategorijas: 0–2 ļoti zems, 3–4 zems, 5–6 mērens–augsts, 7–9 ļoti augsts. GFS skalā ļoti augstu vērtējumu dod 7 punkti.</p><p>Īstermiņa novērtējums jeb <i>nowcast</i> apvieno aktuālo OPERA novērojumu ar tuvāko GFS stundu, ja tā ir līdz 30 minūšu attālumā un tai pieejami visi četri rādītāji. Gan 48 stundu grafikā, gan GFS arhīva aprēķinos izmanto tikai GFS faktorus.</p></div><div><h3>Izsekojami aprēķini</h3><p>JSON eksportā ir sākotnējās atbildes, pieprasījumu adreses, koordinātas, avoti, derīguma un saņemšanas laiki un formulas versija. Aprēķini notiek UTC, attēlojums — Europe/Riga.</p><p>Aktuālās prognozes API nenorāda vienu verificētu inicializācijas laiku visiem laukiem. Konkrētu ciklu izvēlas arhīvā. Trūkstoši dati nav nulle.</p><p>Šis ir ZPD eksperimentālais punktu modelis. Zema 0 °C izoterma vai izteikta vēja bīde var dot punktus arī pie zema CAPE un pozitīva LI. Sliekšņus un prognozes precizitāti vēl jāpārbauda pret neatkarīgiem novērojumiem.</p><p>Riska punkti raksturo kritēriju izpildi pētnieciskā skalā. Tie nav kalibrēta krusas varbūtība vai oficiāls brīdinājums. Krusas graudu diametrs arhīvā ir novērojuma mērījums. Diametra prognoze būtu atsevišķa eksperimentāla metode, kam nepieciešama pārbaude pret mērījumiem.</p><p>Open‑Meteo nekomerciālā piekļuve; meteoroloģiskie dati CC BY 4.0. OPERA dati: EUMETNET, CC BY 4.0. Meklēšana: Open‑Meteo / GeoNames. Karte: © OpenStreetMap dalībnieki.</p><div class="sourceLinks"><a href="https://open-meteo.com/en/docs/single-runs-api" target="_blank" rel="noopener">Single Runs arhīvs ↗</a><a href="https://eumetnet.github.io/openradardata-documentation/" target="_blank" rel="noopener">Open Radar Data ↗</a></div></div></div></details></section>
 <footer>Balstīts Mārtiņa Ērgļa ZPD “Krusas riska noteikšana ar meteoroloģisko datu palīdzību”. Datus ielādē, izvēloties vietu vai nospiežot atjaunošanu.</footer>
-</main><script type="module" src="./app.mjs?v=review-method-1"></script></body></html>
+</main><script type="module" src="./app.mjs?v=radar-series-1"></script></body></html>
