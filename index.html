@@ -27,12 +27,12 @@
 <body><main class="shell">
 <header class="heading">
   <h1>Krusas riska prognozes</h1>
-  <p>No laikapstākļu datiem līdz krusas riska novērtējumam.</p>
+  <p>"No laikapstākļu datiem līdz krusas riska novērtējumam."</p>
 </header>
 
 <section class="locationPanel" aria-labelledby="locationHeading">
 <h2 id="locationHeading" class="locationHeading">Izvēlies prognozes vietu</h2>
-<p class="small locationGuide">Meklē pēc nosaukuma vai novieto piespraudi kartē.</p>
+<p class="small locationGuide">Meklē pēc nosaukuma vai novieto piespraudi kartē:</p>
 <form id="searchForm" class="searchRow">
   <div class="searchField">
     <label class="visuallyHidden" for="placeSearch">Vietas nosaukums</label>
@@ -43,7 +43,7 @@
   </div>
   <button id="searchButton" class="primary" type="submit">Meklēt vietu</button>
 </form>
-<p id="searchStatus" class="small searchStatus" role="status">Ievadi vietas nosaukumu Latvijā vai citur pasaulē.</p>
+<br>
 <div id="searchResults" class="searchResults" aria-label="Atrastās vietas" hidden></div>
 
 <p id="locationPrivacy" class="small">
@@ -66,12 +66,11 @@
 </div>
 <section class="panel riskPanel" aria-labelledby="resultTitle">
   <div class="riskHeader">
-    <div><span class="eyebrow">KRUSAS RISKA PUNKTI</span><h2 id="resultTitle">Jaunmārupe</h2></div>
-    <span id="modeBadge" class="badge">GFS prognoze</span>
+    <div><span class="eyebrow">Krusas riska izvērtējums</span><h2 id="resultTitle">Jaunmārupe</h2></div>
   </div>
   <div class="riskColumns">
     <div class="forecastRisk">
-      <h3 class="riskModeTitle">GFS prognoze <span class="tiny">0–7 punkti</span></h3>
+      <h3 class="riskModeTitle">GFS prognoze:<span class="tiny"></span></h3>
       <div class="riskValueRow">
         <div class="risk"><strong id="score">—</strong><span id="forecastMax">/ 7</span></div>
         <div><div id="category" class="category">Gaida datus</div><div id="resultTime" class="time">—</div></div>
@@ -81,8 +80,8 @@
       <p id="explain" class="small">Četru GFS faktoru summa.</p>
     </div>
     <div class="observedRisk hailEstimate">
-      <h3 class="riskModeTitle">Maksimālais krusas grauda diametrs</h3>
-      <strong class="hailResult">Aplēse nav pieejama</strong>
+      <h3 class="riskModeTitle">Maksimālais krusas grauda diametrs:</h3>
+      <strong class="hailResult">Izvērtējums nav pieejams</strong>
       <p class="small" id="hailContext">Gaida izvēlētās stundas GFS datus.</p>
       <p class="small">CAPE un vēja bīde raksturo negaisa vidi. Diametra aplēsei vajag pārbaudītu metodi un tai atbilstošus datus.</p>
       <a class="tiny" href="https://vlab.noaa.gov/web/wdtd/-/maximum-estimated-size-of-hail-mesh-" target="_blank" rel="noopener">Kā radars palīdz aplēst diametru (NOAA) ↗</a>
