@@ -43,7 +43,7 @@
   </div>
   <button id="searchButton" class="primary" type="submit">Meklēt vietu</button>
 </form>
-<br>
+<p id="searchStatus" class="small searchStatus" role="status"></p>
 <div id="searchResults" class="searchResults" aria-label="Atrastās vietas" hidden></div>
 
 <p id="locationPrivacy" class="small">
@@ -70,7 +70,7 @@
   </div>
   <div class="riskColumns">
     <div class="forecastRisk">
-      <h3 class="riskModeTitle">GFS prognoze:<span class="tiny"></span></h3>
+      <h3 class="riskModeTitle"><span id="modeBadge">GFS prognoze</span>:</h3>
       <div class="riskValueRow">
         <div class="risk"><strong id="score">—</strong><span id="forecastMax">/ 7</span></div>
         <div><div id="category" class="category">Gaida datus</div><div id="resultTime" class="time">—</div></div>
