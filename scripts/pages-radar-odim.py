@@ -27,19 +27,32 @@ def decode(source_path, target_path, expected_time, provider="opera"):
     if abs((nominal - expected).total_seconds()) > (300 if reserve else 0):
         raise ValueError("ODIM nominal time does not match the source filename")
 
-    data_keys = [
-        key for key, value in sorted(metadata.items())
-        if re.fullmatch(r"dataset\d+_data\d+_what_quantity", key) and value == "DBZH"
-    ]
-    if not data_keys:
-        quantities = [value for key, value in metadata.items() if key.endswith("_what_quantity")]
-        raise ValueError("ODIM file lacks DBZH. Quantities: " + ", ".join(quantities[:10]))
-    dataset, band, _, _ = data_keys[0].split("_")
-    product = metadata.get(f"{dataset}_what_product")
+    rasters = container.GetSubDatasets()
+    # Legacy national ODIM files put the band calibration in dataset/what.
+    if not rasters:
+        rasters = [(f'HDF5:"{source_path}"://dataset1/data1/data', "")]
+    fields = None
+    for raster_name, _ in sorted(rasters, key=lambda item: [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", item[0])]):
+        path = raster_name.rsplit("://", 1)[-1]
+        if not path.endswith("/data"):
+            continue
+        groups = path[:-5].split("/")
+        for length in range(len(groups), 0, -1):
+            prefix = "_".join(groups[:length]) + "_what_"
+            if metadata.get(prefix + "quantity", "").strip() == "DBZH":
+                fields = (raster_name, groups[0], prefix)
+                break
+        if fields:
+            break
+    if not fields:
+        quantities = [f"{key}={value}" for key, value in metadata.items() if key.endswith("_what_quantity")]
+        raise ValueError("ODIM DBZH raster was not found. " + "; ".join(quantities[:8]) + " · " + "; ".join(name.rsplit('://', 1)[-1] for name, _ in rasters[:8]))
+    raster_name, dataset, prefix = fields
+    product = metadata.get(f"{dataset}_what_product", "").strip()
     if product not in (("CAPPI", "PCAPPI", "MAX", "PPI") if reserve else ("MAX",)):
         raise ValueError("Unexpected ODIM DBZH product: " + str(product))
 
-    raster = gdal.Open(f'HDF5:"{source_path}"://{dataset}/{band}/data')
+    raster = gdal.Open(raster_name)
     geography = metadata if "where_xsize" in metadata else {
         key[len(dataset)+1:]: value for key, value in metadata.items() if key.startswith(dataset + "_where_")
     }
@@ -65,10 +78,10 @@ def decode(source_path, target_path, expected_time, provider="opera"):
     if not all(isfinite(n) for n in (origin_x, origin_y, dx, dy)) or not (dx > 0 and dy > 0):
         raise ValueError("Invalid ODIM grid geometry")
 
-    scale = float(metadata[f"{dataset}_{band}_what_gain"])
-    offset = float(metadata[f"{dataset}_{band}_what_offset"])
-    nodata = float(metadata[f"{dataset}_{band}_what_nodata"])
-    undetect = float(metadata[f"{dataset}_{band}_what_undetect"])
+    scale = float(metadata[prefix + "gain"])
+    offset = float(metadata[prefix + "offset"])
+    nodata = float(metadata[prefix + "nodata"])
+    undetect = float(metadata[prefix + "undetect"])
     if not all(isfinite(n) for n in (scale, offset)) or scale <= 0:
         raise ValueError("Invalid ODIM reflectivity calibration")
     raw = raster.ReadAsArray()
