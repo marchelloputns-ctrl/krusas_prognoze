@@ -1,52 +1,112 @@
-import {dateFromMetadata,isRadarFile,readRadarFrame} from '../lib/radar.mjs';
+import {
+ RADAR_FRESH_MS,RADAR_LOOKBACK_MS,dateFromMetadata,getRadarCatalog,isRadarFile,readRadarFrame,recentRadarSlots,
+} from '../lib/radar.mjs';
 
-const moduleUrl=import.meta.url;
-const radarDirectory=new URL('radar/',moduleUrl);
-const maxFrameAgeMs=90*60_000;
-let cachedFrame=null;
+const directory=new URL('radar/',import.meta.url);
+let cachedManifest=null;
 let manifestRequest=null;
 
-async function latestFrame(refresh=false){
- if(!refresh&&cachedFrame&&Date.now()-cachedFrame.loadedAt<60_000)return cachedFrame.frame;
+function validateFrame(frame){
+ if(!isRadarFile(frame.sourceUrl)||frame.observedAt!==dateFromMetadata({},frame.sourceUrl)){
+  throw Error('Publicētajam OPERA kadram ir nederīga izcelsmes informācija.');
+ }
+ const expectedAsset='opera-'+frame.observedAt.slice(0,16).replace(/[-:]/g,'')+'.tiff';
+ if(frame.asset!==expectedAsset)throw Error('OPERA kadra nosaukums neatbilst novērojuma laikam.');
+ return frame;
+}
+
+async function getManifest(refresh=false){
+ if(!refresh&&cachedManifest&&Date.now()-cachedManifest.loadedAt<60_000)return cachedManifest.frames;
  if(manifestRequest)return manifestRequest;
  manifestRequest=(async()=>{
-  const response=await fetch(new URL('latest.json',radarDirectory),{
-   cache:'no-cache',signal:AbortSignal.timeout(10_000)
+  const response=await fetch(new URL('latest.json',directory),{
+   cache:'no-cache',signal:AbortSignal.timeout(8_000),
   });
-  if(!response.ok)throw Error(`GitHub Pages OPERA kadra katalogs atbildēja ar HTTP ${response.status}.`);
-  const frame=await response.json();
-  if(!isRadarFile(frame.sourceUrl)||frame.observedAt!==dateFromMetadata({},frame.sourceUrl)){
-   throw Error('Publicētajam OPERA kadram ir nederīga izcelsmes informācija.');
-  }
-  const expectedAsset='opera-'+frame.observedAt.slice(0,16).replace(/[-:]/g,'')+'.tiff';
-  if(frame.asset!==expectedAsset)throw Error('OPERA kadra nosaukums neatbilst novērojuma laikam.');
-  cachedFrame={frame,loadedAt:Date.now()};
-  return frame;
+  if(!response.ok)throw Error(`GitHub Pages OPERA katalogs atbildēja ar HTTP ${response.status}.`);
+  const manifest=await response.json();
+  const frames=(manifest.frames??(manifest.asset?[manifest]:[])).map(validateFrame);
+  cachedManifest={frames,loadedAt:Date.now()};
+  return frames;
  })().finally(()=>{manifestRequest=null});
  return manifestRequest;
 }
 
-async function readFrame(frame,lat,lon,signal){
- const age=Date.now()-Date.parse(frame.observedAt);
- const provenance={fileUrl:frame.sourceUrl,catalogUrl:frame.catalogUrl,access:'GitHub Pages · OPERA kadrs'};
- if(!Number.isFinite(age)||age< -5*60_000)throw Error('Publicētā OPERA kadra laiks nav derīgs.');
- if(age>maxFrameAgeMs){
-  return {...provenance,status:'stale',dbz:null,observedAt:frame.observedAt,fetchedAt:new Date().toISOString(),latitude:lat,longitude:lon};
+function provenance(frame,access){
+ return {fileUrl:frame.sourceUrl,catalogUrl:frame.catalogUrl,access};
+}
+
+async function sampleFrame(frame,lat,lon,signal){
+ signal?.throwIfAborted();
+ const local=Boolean(frame.asset);
+ const url=local?new URL(frame.asset,directory).href:frame.sourceUrl;
+ const result=await readRadarFrame(url,lat,lon,signal,{full:!local});
+ if(result.observedAt!==frame.observedAt)throw Error('OPERA faila laiks neatbilst katalogam.');
+ return {...result,...provenance(frame,local?'GitHub Pages · OPERA kadrs':'Tiešā rezerves piekļuve · EUMETNET ORD')};
+}
+
+const isFresh=frame=>{
+ const age=Date.now()-Date.parse(frame?.observedAt);
+ return age>= -5*60_000&&age<=RADAR_FRESH_MS;
+};
+
+async function sampleSlot(slot,lat,lon,signal){
+ for(const sourceUrl of slot.urls){
+  try{return await sampleFrame({...slot,sourceUrl},lat,lon,signal)}
+  catch(error){signal?.throwIfAborted();}
  }
- const result=await readRadarFrame(new URL(frame.asset,radarDirectory).href,lat,lon,signal);
- if(result.observedAt!==frame.observedAt)throw Error('OPERA faila novērojuma laiks neatbilst katalogam.');
- return {...result,...provenance};
+ return null;
+}
+
+async function directSlots(){
+ const catalog=await getRadarCatalog();
+ return recentRadarSlots(catalog.urls).map(slot=>({...slot,catalogUrl:catalog.url}));
 }
 
 export async function readPublishedRadar(lat,lon,signal){
- const frame=await latestFrame();
- signal?.throwIfAborted();
- try{return await readFrame(frame,lat,lon,signal)}
- catch(error){
-  if(!error.message.includes('HTTP 404'))throw error;
-  // A cached manifest can point to a snapshot that a new Pages deployment replaced.
-  const updated=await latestFrame(true);
-  if(updated.asset===frame.asset)throw error;
-  return await readFrame(updated,lat,lon,signal);
+ let latest;
+ let fallbackResult;
+ try{
+  [latest]=await getManifest();
+  if(isFresh(latest)){
+   try{fallbackResult=await sampleFrame(latest,lat,lon,signal)}
+   catch(error){
+    if(!error.message.includes('HTTP 404'))throw error;
+    const [updated]=await getManifest(true);
+    if(updated?.asset!==latest.asset&&isFresh(updated)){
+     latest=updated;
+     fallbackResult=await sampleFrame(latest,lat,lon,signal);
+    }
+   }
+   if(fallbackResult)return fallbackResult;
+  }
+ }catch(error){signal?.throwIfAborted();}
+ // A delayed Pages deployment is independent of the real-time ORD catalogue.
+ try{
+  const slots=(await directSlots()).filter(isFresh);
+  for(const slot of slots.slice(0,2)){
+   const result=await sampleSlot(slot,lat,lon,signal);
+   if(result)return result;
+  }
+ }catch(error){signal?.throwIfAborted();}
+ if(latest&&!isFresh(latest)){
+  return {...provenance(latest,'GitHub Pages · pēdējais publicētais OPERA kadrs'),
+   status:'stale',dbz:null,observedAt:latest.observedAt,fetchedAt:new Date().toISOString(),latitude:lat,longitude:lon};
  }
+ throw Error('Neizdevās nolasīt aktuālu kadru no GitHub Pages vai EUMETNET rezerves krātuvēm.');
+}
+
+export async function readRadarHistory(lat,lon,signal){
+ const minTime=Date.now()-RADAR_LOOKBACK_MS;
+ const local=(await getManifest().catch(()=>[])).filter(frame=>Date.parse(frame.observedAt)>=minTime);
+ const readLocal=async()=>Promise.allSettled(local.map(frame=>sampleFrame(frame,lat,lon,signal)));
+ let results=await readLocal();
+ if(!results.some(result=>result.status==='fulfilled'&&isFresh(result.value))){
+  const slots=await directSlots().catch(()=>[]);
+  const alreadyRead=new Set(results.flatMap(result=>result.status==='fulfilled'?[result.value.observedAt]:[]));
+  const direct=await Promise.allSettled(slots.filter(slot=>!alreadyRead.has(slot.observedAt)).map(slot=>sampleSlot(slot,lat,lon,signal)));
+  results=results.concat(direct);
+ }
+ signal?.throwIfAborted();
+ return results.flatMap(result=>result.status==='fulfilled'&&result.value?[result.value]:[])
+  .sort((a,b)=>a.observedAt.localeCompare(b.observedAt));
 }
