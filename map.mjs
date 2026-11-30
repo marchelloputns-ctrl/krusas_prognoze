@@ -2,10 +2,10 @@ import * as L from './vendor/leaflet/leaflet.js';
 let map,marker;
 export function initializeMap(place,onSelect){
  document.getElementById('map').replaceChildren();
- map=L.map('map',{scrollWheelZoom:false,worldCopyJump:true,minZoom:2,maxZoom:17}).setView([place.lat,place.lon],9);
+ map=L.map('map',{scrollWheelZoom:true,worldCopyJump:true,minZoom:2,maxZoom:17}).setView([place.lat,place.lon],9);
  const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> dalībnieki',updateWhenIdle:true,keepBuffer:1}).addTo(map);
  tiles.on('tileerror',()=>{document.getElementById('mapHelp').textContent='Kartes pamatne nav sasniedzama. Vietu vari izvēlēties ar meklēšanu vai koordinātām.'});
- const icon=L.divIcon({className:'mapPin',html:'<span></span>',iconSize:[30,38],iconAnchor:[15,34]});
+ const icon=L.divIcon({className:'mapPin',html:'<span></span>',iconSize:[30,38],iconAnchor:[15,31]});
  marker=L.marker([place.lat,place.lon],{draggable:true,icon,title:'Izvēlētā vieta — pārvieto piespraudi',alt:'Izvēlētās vietas piespraude'}).addTo(map);
  const pick=latlng=>{const wrapped=latlng.wrap();onSelect({lat:Number(wrapped.lat.toFixed(4)),lon:Number(wrapped.lng.toFixed(4)),name:'Punkts kartē'},false)};
  map.on('click',event=>pick(event.latlng));marker.on('dragend',()=>pick(marker.getLatLng()));

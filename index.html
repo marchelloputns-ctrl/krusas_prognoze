@@ -7,6 +7,7 @@
   script-src 'self';
   style-src 'self';
   style-src-attr 'none';
+  font-src 'self';
   img-src 'self' data: https://tile.openstreetmap.org;
   connect-src 'self' https://api.open-meteo.com
               https://geocoding-api.open-meteo.com
@@ -17,10 +18,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#081c2b"><title>Krusas risks · Karte un prognoze</title>
 <meta name="description" content="Izvēlies vietu kartē un apskati 48 stundu krusas riska prognozi, riska faktorus un datu avotus.">
-<link rel="stylesheet" href="./vendor/leaflet/leaflet.css"><link rel="stylesheet" href="./styles.css?v=79aa8e8">
+<link rel="stylesheet" href="./vendor/leaflet/leaflet.css"><link rel="stylesheet" href="./styles.css?v=green-map-1">
 </head>
 <body><main class="shell">
-<header class="top"><a class="brand" href="#"><span class="mark" aria-hidden="true">✳</span><span>KRUSAS RISKS<small>PĒTĪJUMA PROTOTIPS</small></span></a><nav aria-label="Lapas sadaļas"><a href="#sources">Datu avoti</a><a href="#methodology">Metodika</a><span class="version">v3</span></nav></header>
+<header class="top"><a class="brand" href="#"><span class="mark" aria-hidden="true">✳</span><span>KRUSAS RISKS<small>PĒTĪJUMA PROTOTIPS</small></span></a><nav aria-label="Lapas sadaļas"><a href="#sources">Datu avoti</a><a href="#methodology">Metodika</a></nav></header>
 <div class="heading"><div><span class="eyebrow">VIETA → APSTĀKĻI → NOVĒRTĒJUMS</span><h1>Krusas riska prognoze</h1><p>Atrodi vietu vai novieto piespraudi kartē.</p></div><div class="byline">Mārtiņa Ērgļa pētījums<br><span>GFS prognoze · OPERA novērojumi</span></div></div>
 
 <section class="locationPanel" aria-labelledby="locationHeading">
@@ -35,7 +36,7 @@
 <div id="searchResults" class="searchResults" aria-label="Atrastās vietas" hidden></div>
 <div class="locationTools"><div class="quickPlaces" aria-label="Ātrā vietas izvēle"><button type="button" data-place="56.889,23.958" data-name="Jaunmārupe">Jaunmārupe</button><button type="button" data-place="56.949,24.106" data-name="Rīga">Rīga</button><button type="button" data-place="56.505,21.011" data-name="Liepāja">Liepāja</button></div><details class="coordinateDetails"><summary>Ievadīt koordinātas</summary><form id="coordinateForm"><label>Platums<input id="lat" type="number" min="-90" max="90" step="any" value="56.889" required></label><label>Garums<input id="lon" type="number" min="-180" max="180" step="any" value="23.958" required></label><button class="secondary" type="submit">Izvēlēties punktu</button></form></details></div>
 <div class="mapFrame"><div id="map" aria-label="Karte vietas izvēlei"><p class="mapLoading">Ielādē karti…</p></div><div class="mapPlace"><span class="pinDot" aria-hidden="true"></span><div><b id="selectedPlace">Jaunmārupe</b><span id="selectedCoords">56.889° N · 23.958° E</span></div><button id="recenter" type="button" aria-label="Centrēt karti uz izvēlēto vietu" title="Centrēt karti">⌖</button></div></div>
-<div class="mapCaption"><span id="mapHelp">Klikšķini kartē vai pārvieto piespraudi. Karte paredzēta vietas izvēlei.</span><a href="#sources">Pārklājums: GFS — pasaule · radars — Eiropa ↗</a></div>
+<div class="mapCaption"><span id="mapHelp">Klikšķini kartē vai pārvieto piespraudi. Pietuvini un attālini ar peles rullīti.</span><a href="#sources">Pārklājums: GFS — pasaule · radars — Eiropa ↗</a></div>
 </section>
 
 <div class="dataToolbar"><p id="status" class="statusLine" role="status" aria-live="polite">Ielādē GFS prognozi…</p><div class="actions"><button id="load" class="secondary" type="button">Atjaunot datus</button><button id="export" class="quiet" type="button" aria-describedby="exportPrivacy" disabled>Saglabāt JSON ↓</button></div></div>
@@ -56,4 +57,4 @@
 
 <section id="methodology" class="panel detailPanel"><details><summary>Metodika un datu kvalitāte</summary><div class="twoColumns"><div><h3>Pētījuma sliekšņi</h3><ul><li>CAPE &gt; 1000 J/kg: +2</li><li>LI ≤ −4: +2</li><li>Nulles līnija ≤ 3000 m virs jūras: +2</li><li>Vēja vektoru starpība &gt; 10 m/s: +1</li><li>Radara atstarojamība &gt; 55 dBZ: +2</li></ul><p>Vēja u/v komponentes interpolētas 6 km virs modeļa režģa vidējā zemes virsmas augstuma, izmantojot 600, 500 un 400 hPa ģeopotenciālos augstumus; apakšējais līmenis ir 10 m. Ja profils neaptver vajadzīgo augstumu, vērtējums ir nepilnīgs.</p><p>0–2 punkti: ļoti zems; 3–4: zems; 5–6: mērens–augsts; 7–9: ļoti augsts. Radaru pievieno tikai pilnai GFS stundai līdz 30 minūšu attālumā no novērojuma un tikai aktuālam radaram.</p></div><div><h3>Izsekojami aprēķini</h3><p>JSON eksportā ir sākotnējās atbildes, pieprasījumu adreses, koordinātas, avoti, derīguma un saņemšanas laiki un formulas versija. Aprēķini notiek UTC, attēlojums — Europe/Riga.</p><p>Aktuālās prognozes API nenorāda vienu verificētu inicializācijas laiku visiem laukiem. Konkrētu ciklu izvēlas arhīvā. Trūkstoši dati nav nulle.</p><p>Šis ir eksperimentāls punktu modelis, kura precizitāte vēl jāvalidē pret krusas novērojumiem. Zema nulles līnija var dot punktus arī bez konvekcijas. Punkti nav kalibrēta krusas varbūtība vai oficiāls brīdinājums.</p><p>Open‑Meteo nekomerciālā piekļuve; meteoroloģiskie dati CC BY 4.0. OPERA dati: EUMETNET, CC BY 4.0. Meklēšana: Open‑Meteo / GeoNames. Karte: © OpenStreetMap dalībnieki.</p><div class="sourceLinks"><a href="https://open-meteo.com/en/docs/single-runs-api" target="_blank" rel="noopener">Single Runs arhīvs ↗</a><a href="https://eumetnet.github.io/openradardata-documentation/" target="_blank" rel="noopener">Open Radar Data ↗</a></div></div></div></details></section>
 <footer>Balstīts Mārtiņa Ērgļa ZPD “Krusas riska noteikšana ar meteoroloģisko datu palīdzību”. Datus ielādē, izvēloties vietu vai nospiežot atjaunošanu.</footer>
-</main><script type="module" src="./app.mjs?v=09dbcc9"></script></body></html>
+</main><script type="module" src="./app.mjs?v=green-map-1"></script></body></html>

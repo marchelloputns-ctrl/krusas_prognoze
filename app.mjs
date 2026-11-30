@@ -146,5 +146,5 @@ $('coordinateForm').onsubmit=e=>{e.preventDefault();choosePlace({lat:Number($('l
 $('recenter').onclick=()=>mapModule?.updateMap(place,true);$('load').onclick=()=>{loadForecast();loadRadar()};$('radarRefresh').onclick=loadRadar;$('compare').onclick=compare;$('export').onclick=download;
 $('archiveForm').onsubmit=e=>{e.preventDefault();const run=$('runDate').value+'T'+$('runHour').value+':00';if(Date.parse(run+'Z')>Date.now()){state('status','Izvēlētais inicializācijas laiks vēl nav pienācis.','error');return}loadForecast(run)};
 $('backToLive').onclick=()=>loadForecast();$('runDate').max=new Date().toISOString().slice(0,10);$('runDate').value=new Date(Date.now()-86400000).toISOString().slice(0,10);
-import('./map.mjs').then(m=>{mapModule=m;m.initializeMap(place,choosePlace)}).catch(()=>{$('map').textContent='Karti nevar ielādēt. Izmanto vietas meklēšanu vai koordinātas.'});
+import('./map.mjs?v=green-map-1').then(m=>{mapModule=m;m.initializeMap(place,choosePlace)}).catch(()=>{$('map').textContent='Karti nevar ielādēt. Izmanto vietas meklēšanu vai koordinātas.'});
 choosePlace(place,false);
