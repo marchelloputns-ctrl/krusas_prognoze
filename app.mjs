@@ -1,4 +1,6 @@
 import {MODEL_VERSION,FORECAST_WEIGHTS,FORECAST_MAX,RADAR_MAX,COMBINED_MAX,forecastUrl,parseForecast,riskLevel,riskLabel,radarPoints,combineRadar} from './model.mjs?v=live-radar-1';
+import {estimateHail,isFreshMeshTime} from './hail-mesh.mjs';
+import {drawHailstone} from './hail-grauds.mjs';
 const $=id=>document.getElementById(id);
 const exportButton=$('export');
 const gridMeta=$('gridMeta');
@@ -13,6 +15,30 @@ let place={lat:56.889,lon:23.958,name:'Jaunmārupe',countryCode:'LV'},mapModule=
 let forecast=null,radar=null,radarError=null,selected=0,forecastSeq=0,radarSeq=0,compareSeq=0,searchSeq=0;
 let forecastAbort=null,radarAbort=null,searchAbort=null,comparisonModels=null;
 let nextRadarRefresh=0;
+let hailEstimate=null,hailRequest=null,forecastIsArchive=false;
+
+function renderHailEstimate(){
+ const panel=$('hailEstimate'),estimate=hailEstimate;
+ panel.hidden=forecastIsArchive||!estimate||!isFreshMeshTime(estimate.observedAt);
+ if(panel.hidden)return;
+ $('hailResult').textContent=display(estimate.cm,'cm',1);
+ $('hailContext').textContent=estimate.station+' · '+stamp(estimate.observedAt);
+ drawHailstone($('hailStone'),estimate.cm);
+}
+
+async function loadHailEstimate(loc){
+ hailRequest?.abort();
+ const request=new AbortController();
+ hailRequest=request;
+ try {
+  const result=await estimateHail(loc.lat,loc.lon,AbortSignal.any([request.signal,AbortSignal.timeout(18_000)]));
+  if(!request.signal.aborted)hailEstimate=result;
+ } catch {
+  if(!request.signal.aborted)hailEstimate=null;
+ } finally {
+  if(hailRequest===request){hailRequest=null;renderHailEstimate();}
+ }
+}
 let selectedSearchName='',forecastLoading=false;
 function refreshRequested(){
  return selectedSearchName!==''&&$('placeSearch').value.trim()===selectedSearchName;
@@ -37,6 +63,7 @@ function choosePlace(loc,recenter=true,userSelected=true){
  searchSeq++;searchAbort?.abort();searchAbort=null;
  historyRequest?.abort();
  historyRequest=null;radarHistory=null;radarSelection=null;
+ hailEstimate=null;renderHailEstimate();
  place={lat:loc.lat,lon:loc.lon,name:loc.name||'Izvēlētais punkts',countryCode:/^[A-Z]{2}$/.test(loc.countryCode)?loc.countryCode:null};
  $('selectedPlace').textContent=place.name;$('selectedCoords').textContent=coords(place);$('lat').value=place.lat;$('lon').value=place.lon;
  $('searchResults').hidden=true;mapModule?.updateMap(place,recenter);if(isRadarChart())drawChart();
@@ -275,6 +302,7 @@ async function loadRadarHistory(){
 async function loadForecast(run=null){
  const loc=location(),seq=++forecastSeq;forecastAbort?.abort();const controller=new AbortController();forecastAbort=controller;const timer=setTimeout(()=>controller.abort(),45000);
  const previousTime=forecast?.run===run?forecast.rows[selected]?.time:null;
+ forecastIsArchive=Boolean(run);renderHailEstimate();
  forecastLoading=true;updateSearchButton();
  resetForecast();renderResultPlace(loc);$('archiveLoad').disabled=true;$('modeBadge').textContent=run?'GFS arhīva prognoze':'GFS prognoze';$('backToLive').hidden=!run;state('status',run?'Ielādē konkrēto GFS aprēķinu…':'Ielādē GFS prognozi…');
  try{
@@ -366,6 +394,7 @@ function renderRadar(){
  state('radarStatus',!valid?descriptions[radar.status]:!fresh?'Radara kadrs ir novecojis — atjauno datus.':`Radara dati saņemti · ${radar.location.name} · ${Math.max(0,Math.round(age))} min vecs kadrs`,valid&&fresh?'ok':'warning');
 }
 function refreshRadarAge(){
+ if(hailEstimate&&!isFreshMeshTime(hailEstimate.observedAt)){hailEstimate=null;renderHailEstimate();}
  if(radar){renderRadar();updateCombined()}
  if(!document.hidden&&!radarAbort&&Date.now()>=nextRadarRefresh)loadRadar();
 }
@@ -373,6 +402,7 @@ setInterval(refreshRadarAge,60000);document.addEventListener('visibilitychange',
 async function loadRadar({refresh=false}={}){
  nextRadarRefresh=Date.now()+5*60_000;
  const loc=location(),seq=++radarSeq;radarAbort?.abort();const controller=new AbortController();radarAbort=controller;const timer=setTimeout(()=>controller.abort(),55000);radar=null;radarError=null;
+ void loadHailEstimate(loc);
  for(const id of ['radarTime','radarFetched','radarAge','radarGrid','radarAccess'])$(id).textContent='—';$('radarDownload').hidden=true;$('radarSep').hidden=true;$('radarRefresh').disabled=true;state('radarStatus',`Ielādē radara novērojumu: ${loc.name}…`);renderRadar();updateCombined();
  try{
   let result;
@@ -458,20 +488,12 @@ function renderObservation(){
  const row=forecast?.rows[selected];
  $('compareObservation').disabled=!row?.complete;
  const matches=row&&observation&&samePlace(observation,place)&&observation.time===row.time;
- const result=$('observationResult'),hailValue=$('hailValue');
- const cape=row?.factors.find(factor=>factor.key==='cape');
- const shear=row?.factors.find(factor=>factor.key==='shear');
- $('hailContext').textContent=row
-  ?`Izvēlētajā stundā · CAPE ${factorValue(cape)} · vēja bīde ${factorValue(shear)}`
-  :'Izvēlētās stundas GFS dati vēl nav pieejami.';
- hailValue.hidden=!matches;
+ const result=$('observationResult');
  if(!matches){
   result.textContent='';
-  hailValue.textContent='';
   return;
  }
  const diameter=display(observation.diameter,'cm',2);
- hailValue.textContent=`Ievadītais novērojums · ${diameter}.`;
  result.textContent=`${place.name} · ${stamp(row.time)} · novērots ${diameter} · GFS ${row.complete?`${row.score} / ${FORECAST_MAX} punkti`:'punkti nav pieejami'}.`;
 }
 

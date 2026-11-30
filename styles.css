@@ -1821,7 +1821,16 @@ footer {
   margin: 6px 0;
 }
 .hailEstimate > a { display: block; width: fit-content; margin-top: 8px; }
-.hailEstimate #hailValue { color: var(--accent-hover); }
+.riskColumns:has(> .hailEstimate[hidden]) { grid-template-columns: minmax(0, 1fr); }
+.hailReading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.hailStone { display: block; width: clamp(88px, 10vw, 126px); height: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .hailStone { animation: hail-appear .45s ease-out both; }
+}
+@keyframes hail-appear {
+  from { opacity: 0; transform: scale(.9); }
+  to { opacity: 1; transform: scale(1); }
+}
 
 .scorePlot { grid-template-columns: auto auto minmax(0, 1fr); align-items: start; }
 .scoreAxisTitle {
@@ -1861,11 +1870,13 @@ footer {
 .riskHeader { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 #riskHeading { grid-column: 1 / -1; }
 .riskPlace { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
-#resultTitle { margin: 0; font-size: clamp(20px, 2vw, 25px); overflow-wrap: anywhere; }
-.countryFlag { flex-shrink: 0; font-size: 19px; line-height: 1; }
+.riskPlace { font-family: "Alata", system-ui, sans-serif; font-size: clamp(20px, 2vw, 25px); }
+#resultTitle { margin: 0; font-size: inherit; overflow-wrap: anywhere; }
+.countryFlag { flex-shrink: 0; font-size: inherit; line-height: 1; }
 .countryFlag[data-country="LV"] {
-  width: 25px;
-  height: 13px;
+  width: 1.35em;
+  height: .69em;
+  height: 1cap;
   border-radius: 2px;
   background: linear-gradient(to bottom, #9e3039 0 40%, #fff 40% 60%, #9e3039 60%);
   box-shadow: 0 0 0 1px #ffffff30;
