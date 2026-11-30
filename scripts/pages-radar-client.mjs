@@ -7,6 +7,14 @@ let cachedManifest=null;
 let manifestRequest=null;
 
 function validateFrame(frame){
+ if(frame.provider==='kaia'){
+  const url=/^https:\/\/avaandmed\.keskkonnaportaal\.ee\/api\/lists\/active\/items\/[1-9]\d*\/files\/[1-9]\d*$/;
+  const expected='kaia-'+frame.observedAt.replace(/[-:]/g,'').slice(0,15)+'.tiff';
+  if(!url.test(frame.sourceUrl)||!Number.isFinite(Date.parse(frame.observedAt))||frame.asset!==expected){
+   throw Error('KAIA kadram ir nederīga izcelsmes informācija.');
+  }
+  return frame;
+ }
  if(!isRadarFile(frame.sourceUrl)||frame.observedAt!==dateFromMetadata({},frame.sourceUrl)){
   throw Error('Publicētajam OPERA kadram ir nederīga izcelsmes informācija.');
  }
@@ -39,9 +47,11 @@ async function sampleFrame(frame,lat,lon,signal){
  signal?.throwIfAborted();
  const local=Boolean(frame.asset);
  const url=local?new URL(frame.asset,directory).href:frame.sourceUrl;
- const result=await readRadarFrame(url,lat,lon,signal,{full:!local});
+ const result=await readRadarFrame(url,lat,lon,signal,{full:!local,provider:frame.provider});
  if(result.observedAt!==frame.observedAt)throw Error('OPERA faila laiks neatbilst katalogam.');
- return {...result,...provenance(frame,local?'GitHub Pages · OPERA kadrs':'Tiešā rezerves piekļuve · EUMETNET ORD')};
+ const access=frame.provider==='kaia'?'GitHub Pages · Sürgavere / KAIA':
+  local?'GitHub Pages · OPERA kadrs':'Tiešā rezerves piekļuve · EUMETNET ORD';
+ return {...result,...provenance(frame,access)};
 }
 
 const isFresh=frame=>{
@@ -107,6 +117,9 @@ export async function readRadarHistory(lat,lon,signal){
   results=results.concat(direct);
  }
  signal?.throwIfAborted();
- return results.flatMap(result=>result.status==='fulfilled'&&result.value?[result.value]:[])
-  .sort((a,b)=>a.observedAt.localeCompare(b.observedAt));
+ const samples=results.flatMap(result=>result.status==='fulfilled'&&result.value?[result.value]:[]);
+ const isValue=sample=>['ok','undetect'].includes(sample.status);
+ const provider=samples.find(sample=>sample.provider==='opera'&&isFresh(sample)&&isValue(sample))?.provider
+  ??samples.find(sample=>sample.provider==='kaia'&&isValue(sample))?.provider;
+ return samples.filter(sample=>!provider||sample.provider===provider).sort((a,b)=>a.observedAt.localeCompare(b.observedAt));
 }

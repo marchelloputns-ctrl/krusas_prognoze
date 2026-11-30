@@ -7,22 +7,43 @@ import {promisify} from 'node:util';
 import {fromArrayBuffer} from 'geotiff';
 import {build} from 'vite';
 import {
- MAX_RADAR_FILE_BYTES,RADAR_FRESH_MS,dateFromMetadata,getRadarCatalog,projectionFor,radarImageMetadata,recentRadarSlots,
+ MAX_RADAR_FILE_BYTES,RADAR_FRESH_MS,dateFromMetadata,getRadarCatalog,projectionFor,radarImageMetadata,recentRadarSlots,sampleImage,
 } from '../lib/radar.mjs';
+import {getKaiaFrames,kaiaCatalogUrl} from './pages-radar-kaia.mjs';
 
 const pagesOrigin='https://marchelloputns-ctrl.github.io';
 const run=promisify(execFile);
 const convertScript=fileURLToPath(new URL('./pages-radar-odim.py',import.meta.url));
 
-async function convertOdim(body,observedAt){
+async function convertOdim(body,observedAt,provider='opera'){
  const dir=await mkdtemp(join(tmpdir(),'opera-'));
  try{
   const input=join(dir,'source.h5'),output=join(dir,'dbzh.tiff');
   await writeFile(input,Buffer.from(body));
-  await run('/usr/bin/python3',[convertScript,input,output,observedAt],{timeout:20_000});
+  await run('/usr/bin/python3',[convertScript,input,output,observedAt,provider],{timeout:20_000});
   const bytes=await readFile(output);
   return bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
  }finally{await rm(dir,{recursive:true,force:true});}
+}
+
+async function publishKaia(candidate,radarDirectory){
+ try{
+  const response=await fetch(candidate.sourceUrl,{redirect:'error',signal:AbortSignal.timeout(15_000)});
+  if(!response.ok)throw Error(`KAIA HTTP ${response.status}.`);
+  const source=await response.arrayBuffer();
+  if(!source.byteLength||source.byteLength>MAX_RADAR_FILE_BYTES)throw Error('Nederīgs KAIA kadra izmērs.');
+  const body=await convertOdim(source,candidate.observedAt,'kaia');
+  const image=await (await fromArrayBuffer(body)).getImage();
+  const {observedAt}=radarImageMetadata(image,candidate.sourceUrl,{provider:'kaia'});
+  const {status,dbz}=await sampleImage(image,56.889,23.958);
+  const asset='kaia-'+observedAt.replace(/[-:]/g,'').slice(0,15)+'.tiff';
+  await writeFile(join(radarDirectory,asset),Buffer.from(body));
+  console.log(`Sürgavere DBZH ${observedAt} · Jaunmārupe: ${status} ${dbz??''}`);
+  return {asset,observedAt,provider:'kaia',sourceUrl:candidate.sourceUrl,catalogUrl:kaiaCatalogUrl};
+ }catch(error){
+  console.warn(`KAIA ${candidate.observedAt}: ${error.message}`);
+  return null;
+ }
 }
 
 async function downloadFrame(sourceUrl){
@@ -72,10 +93,19 @@ try{
  console.warn(error.message);
 }
 const slots=recentRadarSlots(catalog?.urls??[]);
-const frames=(await Promise.all(slots.map(slot=>publishSlot(slot,radarDirectory,catalog.url)))).filter(Boolean);
+const isFresh=frame=>Date.now()-Date.parse(frame.observedAt)<=RADAR_FRESH_MS;
+let frames=(await Promise.all(slots.map(slot=>publishSlot(slot,radarDirectory,catalog.url)))).filter(Boolean);
+if(!frames.some(isFresh)){
+ try{
+  const reserve=await getKaiaFrames();
+  console.log(`KAIA Sürgavere catalogue: ${reserve.length} recent CAP frames.`);
+  const results=await Promise.all(reserve.map(frame=>publishKaia(frame,radarDirectory)));
+  frames=[...frames,...results.filter(Boolean)].sort((a,b)=>b.observedAt.localeCompare(a.observedAt));
+ }catch(error){console.warn(error.message);}
+}
 await writeFile(join(radarDirectory,'latest.json'),JSON.stringify({...frames[0],frames})+'\n');
 if(process.env.GITHUB_OUTPUT){
- const hasFreshRadar=frames.some(frame=>Date.now()-Date.parse(frame.observedAt)<=RADAR_FRESH_MS);
+ const hasFreshRadar=frames.some(isFresh);
  await appendFile(process.env.GITHUB_OUTPUT,`has_fresh_radar=${hasFreshRadar}\n`);
 }
 
