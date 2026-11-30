@@ -1865,3 +1865,18 @@ footer {
   .searchField { flex-basis: 100%; }
   .searchRow > .primary { width: 100%; }
 }
+
+.locationHeading { font-size: clamp(22px, 2.4vw, 26px); }
+.riskHeader { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+#riskHeading { grid-column: 1 / -1; }
+.riskPlace { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+#resultTitle { margin: 0; font-size: clamp(20px, 2vw, 25px); overflow-wrap: anywhere; }
+.countryFlag { flex-shrink: 0; font-size: 19px; line-height: 1; }
+.countryFlag[data-country="LV"] {
+  width: 25px;
+  height: 13px;
+  border-radius: 2px;
+  background: linear-gradient(to bottom, #9e3039 0 40%, #fff 40% 60%, #9e3039 60%);
+  box-shadow: 0 0 0 1px #ffffff30;
+}
+.riskHeader > .badge { justify-self: end; }

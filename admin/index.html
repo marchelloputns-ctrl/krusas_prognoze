@@ -22,7 +22,7 @@
 <meta name="theme-color" content="#081c2b"><meta name="robots" content="noindex">
 <title>Krusas risks · Admin</title>
 <meta name="description" content="Izvēlies vietu kartē un apskati 48 stundu krusas riska prognozi, riska faktorus un datu avotus.">
-<link rel="stylesheet" href="../vendor/leaflet/leaflet.css"><link rel="stylesheet" href="../styles.css?v=winter-ui-1">
+<link rel="stylesheet" href="../vendor/leaflet/leaflet.css"><link rel="stylesheet" href="../styles.css?v=section-style-1">
 <link rel="icon" href="../favicon.svg?v=hail-1" type="image/svg+xml">
 </head>
 <body><main class="shell">
@@ -52,7 +52,7 @@
   <a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener">Open‑Meteo privātums</a> ·
   <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener">OpenStreetMap privātums</a>
 </p>
-<div class="locationTools"><div class="quickPlaces" aria-label="Ātrā vietas izvēle" id="quickPlaces"><button type="button" data-place="56.889,23.958" data-name="Jaunmārupe">Jaunmārupe</button><button type="button" data-place="56.949,24.106" data-name="Rīga">Rīga</button><button type="button" data-place="56.505,21.011" data-name="Liepāja">Liepāja</button><button type="button" id="saveFavorite" aria-pressed="false">☆ Saglabāt vietu</button></div><details class="coordinateDetails"><summary>Ievadīt koordinātas</summary><form id="coordinateForm"><label>Platums<input id="lat" type="number" min="-90" max="90" step="any" value="56.889" required></label><label>Garums<input id="lon" type="number" min="-180" max="180" step="any" value="23.958" required></label><button class="secondary" type="submit">Izvēlēties punktu</button></form></details>
+<div class="locationTools"><div class="quickPlaces" aria-label="Ātrā vietas izvēle" id="quickPlaces"><button type="button" data-place="56.889,23.958" data-country="LV" data-name="Jaunmārupe">Jaunmārupe</button><button type="button" data-place="56.949,24.106" data-country="LV" data-name="Rīga">Rīga</button><button type="button" data-place="56.505,21.011" data-country="LV" data-name="Liepāja">Liepāja</button><button type="button" id="saveFavorite" aria-pressed="false">☆ Saglabāt vietu</button></div><details class="coordinateDetails"><summary>Ievadīt koordinātas</summary><form id="coordinateForm"><label>Platums<input id="lat" type="number" min="-90" max="90" step="any" value="56.889" required></label><label>Garums<input id="lon" type="number" min="-180" max="180" step="any" value="23.958" required></label><button class="secondary" type="submit">Izvēlēties punktu</button></form></details>
   <nav class="locationNav" aria-label="Lapas sadaļas">
     <a class="quiet" href="#sources">Datu avoti</a>
     <a class="quiet" href="#methodology">Metodika</a>
@@ -67,9 +67,10 @@
   <button id="export" class="secondary" type="button" aria-describedby="exportPrivacy" disabled>Saglabāt JSON ↓</button>
   <p id="exportPrivacy" class="small">Saglabātajā JSON failā ir izvēlētās vietas nosaukums un koordinātas.</p>
 </div>
-<section class="panel riskPanel" aria-labelledby="resultTitle">
+<section class="panel riskPanel" aria-labelledby="riskHeading">
   <div class="riskHeader">
-    <div><span class="eyebrow">KRUSAS RISKA PUNKTI</span><h2 id="resultTitle">Jaunmārupe</h2></div>
+    <h2 class="locationHeading" id="riskHeading">Krusas riska izvērtējums</h2>
+    <div class="riskPlace"><h3 id="resultTitle">Jaunmārupe</h3><span class="countryFlag" id="resultFlag" role="img" aria-label="Latvija" data-country="LV"></span></div>
     <span id="modeBadge" class="badge">GFS prognoze</span>
   </div>
   <div class="riskColumns">
@@ -123,10 +124,10 @@
   </details>
 </section>
 
-<section class="factorSection" aria-labelledby="factorsHeading"><div class="sectionHeading"><h2 id="factorsHeading">Riska faktori</h2><span id="factorTime" class="small">—</span></div><div class="factorGrid"><div id="metrics" class="forecastMetrics"></div><article class="metric radarMetric"><button type="button" class="metricToggle" data-metric="dbz" aria-label="Radara atstarojamības grafiks" aria-controls="factorChart" aria-pressed="false"></button><div class="metricTop"><span class="label">Radara atstarojamība</span><span class="kind">NOVĒROJUMS</span></div><b id="dbz" class="radarValue">—</b><span id="radarPoint" class="point no">— / 2 punkti</span><a class="metricSource" href="#radarDetails"><span id="radarSource">EUMETNET OPERA</span> ↗</a></article></div><p class="factorNote">CAPE, LI, 0 °C izotermas augstums un vēja bīde attiecas uz izvēlēto prognozes stundu. Radara kadra laiks ir pieejams radara sadaļā.</p></section>
+<section class="factorSection" aria-labelledby="factorsHeading"><div class="sectionHeading"><h2 id="factorsHeading">Riska faktori</h2><span id="factorTime" class="small">—</span></div><div class="factorGrid"><div id="metrics" class="forecastMetrics"></div><article class="metric radarMetric"><button type="button" class="metricToggle" data-metric="dbz" aria-label="Radara atstarojamības grafiks" aria-controls="factorChart" aria-pressed="false"></button><div class="metricTop"><span class="label">Radara atstarojamība:</span><span class="kind">NOVĒROJUMS</span></div><b id="dbz" class="radarValue">—</b><span id="radarPoint" class="point no">— punkti</span><a class="metricSource" href="#radarDetails"><span id="radarSource">EUMETNET OPERA</span> ↗</a></article></div><p class="factorNote">CAPE, LI, 0 °C izotermas augstums un vēja bīde attiecas uz izvēlēto prognozes stundu. Radara kadra laiks ir pieejams radara sadaļā.</p></section>
 
 <section class="panel chartPanel" id="parameterChart" aria-labelledby="scoreTitle">
-  <h2 id="scoreTitle">Krusas riska dinamika</h2>
+  <h2 id="scoreTitle">Krusas riska dinamika:</h2>
   <p id="scoreHelp" class="small">Klikšķini uz stabiņa, lai izvēlētos prognozes stundu.</p>
   <div class="chartReadout" aria-live="polite">
     <span id="scoreBadge">Gaida datus</span>
@@ -222,4 +223,4 @@
   </form>
 </dialog>
 <footer>© 2025–2027 Mārtiņš Ērglis · ZPD “Krusas riska noteikšana ar meteoroloģisko datu palīdzību”</footer>
-</main><script type="module" src="../app.mjs?v=winter-ui-1"></script></body></html>
+</main><script type="module" src="../app.mjs?v=section-style-1"></script></body></html>
