@@ -72,32 +72,59 @@ async function directSlots(){
  return recentRadarSlots(catalog.urls.filter(url=>url.endsWith('.tiff'))).map(slot=>({...slot,catalogUrl:catalog.url}));
 }
 
-export async function readPublishedRadar(lat,lon,signal){
- let latest;
+const hasValue=sample=>['ok','undetect'].includes(sample?.status);
+
+export async function readPublishedRadar(lat,lon,signal,{refresh=false}={}){
+ let frames=[];
  let fallbackResult;
  try{
-  [latest]=await getManifest();
-  if(isFresh(latest)){
-   try{fallbackResult=await sampleFrame(latest,lat,lon,signal)}
-   catch(error){
-    if(!error.message.includes('HTTP 404'))throw error;
-    const [updated]=await getManifest(true);
-    if(updated?.asset!==latest.asset&&isFresh(updated)){
-     latest=updated;
-     fallbackResult=await sampleFrame(latest,lat,lon,signal);
+  frames=await getManifest(refresh);
+  const checked=new Set();
+  for(let attempt=0;attempt<2;attempt++){
+   let replaced=false;
+   for(const frame of frames.filter(isFresh).slice(0,3)){
+    if(checked.has(frame.asset))continue;
+    checked.add(frame.asset);
+    try{
+     const result=await sampleFrame(frame,lat,lon,signal);
+     if(hasValue(result))return result;
+     fallbackResult??=result;
+    }catch(error){
+     signal?.throwIfAborted();
+     if(attempt===0&&error.message.includes('HTTP 404')){
+      frames=await getManifest(true);
+      replaced=true;
+      break;
+     }
     }
    }
-   if(fallbackResult&&(latest.provider!=='kaia'||['ok','undetect'].includes(fallbackResult.status)))return fallbackResult;
+   if(!replaced)break;
   }
  }catch(error){signal?.throwIfAborted();}
  // A delayed Pages deployment is independent of the real-time ORD catalogue.
  try{
+  const timeout=AbortSignal.timeout(12_000);
+  const directSignal=signal?AbortSignal.any([signal,timeout]):timeout;
   const slots=(await directSlots()).filter(isFresh);
   for(const slot of slots.slice(0,2)){
-   const result=await sampleSlot(slot,lat,lon,signal);
-   if(result)return result;
+   const result=await sampleSlot(slot,lat,lon,directSignal);
+   if(hasValue(result))return result;
+   fallbackResult??=result;
   }
  }catch(error){signal?.throwIfAborted();}
+ const latest=frames[0];
+ const historical=frames.find(frame=>{
+  const age=Date.now()-Date.parse(frame.observedAt);
+  return age>RADAR_FRESH_MS&&age<=24*60*60_000;
+ });
+ if(historical){
+  try{
+   const result=await sampleFrame(historical,lat,lon,signal);
+   if(hasValue(result)){
+    return {...result,status:'stale',dbz:null,lastMeasurement:{status:result.status,dbz:result.dbz}};
+   }
+  }catch(error){signal?.throwIfAborted();}
+ }
  if(fallbackResult)return fallbackResult;
  if(latest&&!isFresh(latest)){
   const access=latest.provider==='kaia'?'GitHub Pages · pēdējais Sürgavere kadrs':'GitHub Pages · pēdējais publicētais OPERA kadrs';
@@ -110,9 +137,8 @@ export async function readPublishedRadar(lat,lon,signal){
 export async function readRadarHistory(lat,lon,signal){
  const minTime=Date.now()-RADAR_LOOKBACK_MS;
  const local=(await getManifest().catch(()=>[])).filter(frame=>Date.parse(frame.observedAt)>=minTime);
- const readLocal=async()=>Promise.allSettled(local.map(frame=>sampleFrame(frame,lat,lon,signal)));
- let results=await readLocal();
- if(!results.some(result=>result.status==='fulfilled'&&isFresh(result.value))){
+ let results=await Promise.allSettled(local.map(frame=>sampleFrame(frame,lat,lon,signal)));
+ if(!results.some(result=>result.status==='fulfilled'&&isFresh(result.value)&&hasValue(result.value))){
   const slots=await directSlots().catch(()=>[]);
   const alreadyRead=new Set(results.flatMap(result=>result.status==='fulfilled'?[result.value.observedAt]:[]));
   const direct=await Promise.allSettled(slots.filter(slot=>!alreadyRead.has(slot.observedAt)).map(slot=>sampleSlot(slot,lat,lon,signal)));
@@ -120,8 +146,7 @@ export async function readRadarHistory(lat,lon,signal){
  }
  signal?.throwIfAborted();
  const samples=results.flatMap(result=>result.status==='fulfilled'&&result.value?[result.value]:[]);
- const isValue=sample=>['ok','undetect'].includes(sample.status);
- const provider=samples.find(sample=>sample.provider==='opera'&&isFresh(sample)&&isValue(sample))?.provider
-  ??samples.find(sample=>sample.provider==='kaia'&&isValue(sample))?.provider;
+ const provider=samples.find(sample=>sample.provider==='opera'&&isFresh(sample)&&hasValue(sample))?.provider
+  ??samples.find(sample=>sample.provider==='kaia'&&hasValue(sample))?.provider;
  return samples.filter(sample=>!provider||sample.provider===provider).sort((a,b)=>a.observedAt.localeCompare(b.observedAt));
 }
