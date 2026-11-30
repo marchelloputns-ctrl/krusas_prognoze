@@ -24,3 +24,80 @@ h1, h2, h3, .metric .label {
 @media(max-width:720px){.shell{padding:18px 16px 40px}.top nav{gap:14px}.brand{font-size:13px}.brand small{font-size:8px}.byline{display:none}.heading{padding:25px 0 20px}.heading h1{font-size:31px}.heading p{font-size:14px}.locationPanel{padding:16px 16px 0}.mapFrame{margin:0 -16px}#map{height:310px}.mapCaption a{white-space:normal}.dataToolbar{flex-direction:column;gap:10px}.actions{width:100%}.actions button{flex:1}.riskPanel{padding:20px}.riskColumns{grid-template-columns:1fr;gap:20px}.observedRisk{border-left:0;border-top:1px solid var(--line);padding:16px 0 0}.combined{font-size:33px;margin:7px 0}.risk strong{font-size:60px}.riskHeader h2{font-size:21px}.factorGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.radarMetric{grid-column:1/-1}.factorSection .sectionHeading{align-items:start;flex-direction:column;gap:7px}.factorSection .sectionHeading h2{font-size:20px}.metric b{font-size:27px}.metric .radarValue{font-size:25px}.radarMetric .metricTop{flex-direction:row;align-items:center;gap:12px}.lower,.twoColumns{grid-template-columns:1fr}.panel{padding:18px}.sourcesPanel>.sectionHeading{align-items:start;flex-direction:column}.radarHeader{flex-direction:column;align-items:start}.metaList div{gap:10px}.searchRow>.primary{min-width:0;padding:10px 13px}.searchInput{gap:6px;padding:0 10px}.searchInput input{font-size:14px}.searchInput>span{font-size:23px}.searchResults{max-height:240px}.sectionHeading{flex-wrap:wrap}}
 @media(max-width:390px){.shell{padding:15px 11px 35px}.top nav a:first-child{display:none}.searchRow{flex-wrap:wrap}.searchField{flex-basis:100%}.searchRow>.primary{width:100%;height:40px}.riskValueRow{gap:14px}.risk strong{font-size:54px}.category{font-size:19px}.riskHeader{align-items:start}.badge{white-space:normal}.metric{padding:15px 12px}.metric b{font-size:24px}.coordinateDetails input{width:110px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* Forecast and radar score details */
+.riskModeTitle {
+  margin: 0 0 10px;
+  font-size: 19px;
+}
+.combined strong {
+  font-weight: inherit;
+}
+.assessmentTimes {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 3px 12px;
+  margin: 10px 0;
+}
+.assessmentTimes dd {
+  margin: 0;
+  color: #dce5f1;
+}
+.riskBreakdown {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.riskBreakdown summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--accent-hover);
+}
+.breakdownColumns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 14px;
+}
+.breakdownColumns > div {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: var(--field);
+}
+.breakdownColumns h4 {
+  margin: 0;
+  font-size: 14px;
+}
+.pointsTable {
+  width: 100%;
+  font-size: 13px;
+}
+.pointsTable th, .pointsTable td {
+  padding: 7px 6px;
+  vertical-align: top;
+}
+.pointsTable td:last-child {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.pointsTable tbody th {
+  font-weight: 500;
+}
+.caseColumns {
+  margin-bottom: 12px;
+}
+.caseValue {
+  margin: 8px 0;
+}
+.caseValue strong {
+  color: var(--accent-hover);
+}
+#methodology code {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+  .breakdownColumns {
+    grid-template-columns: 1fr;
+  }
+}
