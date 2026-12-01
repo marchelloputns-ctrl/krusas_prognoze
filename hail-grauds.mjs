@@ -25,34 +25,38 @@ export function drawHailstone(canvas, diameter) {
   ctx.moveTo(center,center-boundary); ctx.lineTo(center,center+boundary);
   ctx.stroke();
 
-  if (diameter <= 0) return;
+  const hasEstimate=diameter>0;
+  let scale=18;
+  if (hasEstimate) {
+    const radius=boundary*(.27+.66*Math.min(diameter/12,1));
+    scale=radius*.74;
+    const halo=ctx.createRadialGradient(center-radius*.3,center-radius*.4,0,center,center,radius);
+    halo.addColorStop(0,'#8de0dc50');
+    halo.addColorStop(1,'#69d8ab16');
+    ctx.beginPath();
+    ctx.arc(center,center,radius,0,2*Math.PI);
+    ctx.fillStyle=halo;
+    ctx.fill();
+    ctx.strokeStyle='#69d8ab99';
+    ctx.stroke();
+  }
 
-  const radius=boundary*(.27+.66*Math.min(diameter/12,1));
-  const halo=ctx.createRadialGradient(center-radius*.3,center-radius*.4,0,center,center,radius);
-  halo.addColorStop(0,'#8de0dc50');
-  halo.addColorStop(1,'#69d8ab16');
-  ctx.beginPath();
-  ctx.arc(center,center,radius,0,2*Math.PI);
-  ctx.fillStyle=halo;
-  ctx.fill();
-  ctx.strokeStyle='#69d8ab99';
-  ctx.stroke();
-
-  const scale=radius*.74;
   const trace=points=>points.forEach(([x,y],i)=>{
     const point=[center+x*scale,center+y*scale];
     if (i===0) ctx.moveTo(...point);
     else ctx.lineTo(...point);
   });
-  const ice=ctx.createLinearGradient(center-scale,center-scale,center+scale,center+scale);
-  ice.addColorStop(0,'#68bab6');
-  ice.addColorStop(1,'#152c49');
   ctx.beginPath();
   trace(outline);
   ctx.closePath();
-  ctx.fillStyle=ice;
-  ctx.fill();
-  ctx.strokeStyle='#d9f6f3';
+  if (hasEstimate) {
+    const ice=ctx.createLinearGradient(center-scale,center-scale,center+scale,center+scale);
+    ice.addColorStop(0,'#68bab6');
+    ice.addColorStop(1,'#152c49');
+    ctx.fillStyle=ice;
+    ctx.fill();
+  }
+  ctx.strokeStyle=hasEstimate?'#d9f6f3':'#f1f5fa';
   ctx.lineWidth=1.5;
   ctx.lineCap=ctx.lineJoin='round';
   ctx.stroke();

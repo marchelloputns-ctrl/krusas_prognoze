@@ -380,9 +380,26 @@ button {
 }
 
 .coordinateDetails summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  list-style: none;
   cursor: pointer;
   padding: 7px 0;
+  font-size: 13px;
+  line-height: 1.2;
 }
+
+.coordinateDetails summary::-webkit-details-marker { display: none; }
+
+.coordinateDetails summary::before {
+  content: "";
+  border-block: 4px solid transparent;
+  border-left: 6px solid currentColor;
+}
+
+.coordinateDetails[open] summary::before { transform: rotate(90deg); }
 
 .coordinateDetails form {
   display: flex;
@@ -1888,3 +1905,8 @@ footer {
   height: 10px;
 }
 .riskHeader > .badge { justify-self: end; }
+
+/* Align the location controls and use the selected forecast color across the risk panel. */
+.quickPlaces > button, .locationNav a.quiet { min-height: 34px; }
+.locationNav a.quiet { display: inline-flex; align-items: center; }
+.category, .hailResult { color: var(--forecast-risk-color, #b8c9d4); }
