@@ -517,7 +517,7 @@ input,select {
   border: 0!important;
 }
 
-.mapPin span {
+.mapPin > .pinBody {
   position: relative;
   display: block;
   width: 26px;
@@ -528,18 +528,6 @@ input,select {
   border-radius: 50% 50% 50% 0;
   transform: rotate(-45deg);
   box-shadow: 0 3px 8px #112b3690;
-}
-
-.mapPin span::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 7px;
-  height: 7px;
-  background: white;
-  border-radius: 50%;
-  transform: translate(-50%,-50%);
 }
 
 .leaflet-container {
@@ -1821,7 +1809,6 @@ footer {
   margin: 6px 0;
 }
 .hailEstimate > a { display: block; width: fit-content; margin-top: 8px; }
-.riskColumns:has(> .hailEstimate[hidden]) { grid-template-columns: minmax(0, 1fr); }
 .hailReading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .hailStone { display: block; width: clamp(88px, 10vw, 126px); height: auto; }
 @media (prefers-reduced-motion: no-preference) {
@@ -1872,13 +1859,32 @@ footer {
 .riskPlace { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
 .riskPlace { font-family: "Alata", system-ui, sans-serif; font-size: clamp(20px, 2vw, 25px); }
 #resultTitle { margin: 0; font-size: inherit; overflow-wrap: anywhere; }
-.countryFlag { flex-shrink: 0; font-size: inherit; line-height: 1; }
-.countryFlag[data-country="LV"] {
-  width: 1.35em;
+.countryFlag {
+  display: inline-block;
+  flex: none;
   height: .69em;
   height: 1cap;
+  aspect-ratio: 3 / 2;
+  line-height: 1;
   border-radius: 2px;
-  background: linear-gradient(to bottom, #9e3039 0 40%, #fff 40% 60%, #9e3039 60%);
+  background: #d3eee3;
   box-shadow: 0 0 0 1px #ffffff30;
+}
+.countryFlag[data-country=""] {
+  clip-path: polygon(0 0, 100% 0, 78% 36%, 100% 72%, 12% 72%, 12% 100%, 0 100%);
+}
+.countryFlag[data-country]:not([data-country=""]) {
+  background-image: url("./vendor/countries/flags.png");
+  background-position: var(--flag-position, 0% 0%);
+  background-size: 1600% 1700%;
+}
+#resultFlag[data-country="LV"]:not([style]) {
+  background: linear-gradient(to bottom, #9e3039 0 40%, #fff 40% 60%, #9e3039 60%);
+}
+.mapPin .pinFlag {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  height: 10px;
 }
 .riskHeader > .badge { justify-self: end; }

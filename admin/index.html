@@ -22,7 +22,7 @@
 <meta name="theme-color" content="#081c2b"><meta name="robots" content="noindex">
 <title>Krusas risks · Admin</title>
 <meta name="description" content="Izvēlies vietu kartē un apskati 48 stundu krusas riska prognozi, riska faktorus un datu avotus.">
-<link rel="stylesheet" href="../vendor/leaflet/leaflet.css"><link rel="stylesheet" href="../styles.css?v=mesh-1">
+<link rel="stylesheet" href="../vendor/leaflet/leaflet.css"><link rel="stylesheet" href="../styles.css?v=map-flags-1">
 <link rel="icon" href="../favicon.svg?v=hail-1" type="image/svg+xml">
 </head>
 <body><main class="shell">
@@ -84,13 +84,13 @@
       <div class="scale"><span>0–2 ļoti zems</span><span>3–4 zems</span><span>5–6 mērens–augsts</span><span>7 ļoti augsts</span></div>
       <p id="explain" class="small">Četru GFS faktoru summa.</p>
     </div>
-    <div id="hailEstimate" class="observedRisk hailEstimate" hidden>
+    <div id="hailEstimate" class="observedRisk hailEstimate">
       <h3 class="riskModeTitle">Krusas grauda diametrs</h3>
       <div class="hailReading">
         <canvas id="hailStone" class="hailStone" width="160" height="160" aria-hidden="true"></canvas>
         <div>
-          <strong id="hailResult" class="hailResult"></strong>
-          <p class="small">Eksperimentāla radara aplēse · MESH</p>
+          <strong id="hailResult" class="hailResult">0 cm</strong>
+          <p class="small" id="hailMethod">Nav radara aplēses</p>
           <p class="small" id="hailContext"></p>
         </div>
       </div>
@@ -226,4 +226,4 @@
   </form>
 </dialog>
 <footer>© 2025–2027 Mārtiņš Ērglis · ZPD “Krusas riska noteikšana ar meteoroloģisko datu palīdzību”</footer>
-</main><script type="module" src="../app.mjs?v=mesh-1"></script></body></html>
+</main><script type="module" src="../app.mjs?v=map-flags-1"></script></body></html>

@@ -25,6 +25,8 @@ export function drawHailstone(canvas, diameter) {
   ctx.moveTo(center,center-boundary); ctx.lineTo(center,center+boundary);
   ctx.stroke();
 
+  if (diameter <= 0) return;
+
   const radius=boundary*(.27+.66*Math.min(diameter/12,1));
   const halo=ctx.createRadialGradient(center-radius*.3,center-radius*.4,0,center,center,radius);
   halo.addColorStop(0,'#8de0dc50');

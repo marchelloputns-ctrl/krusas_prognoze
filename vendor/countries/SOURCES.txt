@@ -1,0 +1,6 @@
+Country borders: Natural Earth, Admin 0 – Countries, 1:50m (public domain).
+https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-countries-2/
+Local polygons simplified to 0.02 degrees and stored in thousandths of a degree.
+
+Flags: country-flag-icons 1.6.20 (MIT).
+https://www.npmjs.com/package/country-flag-icons

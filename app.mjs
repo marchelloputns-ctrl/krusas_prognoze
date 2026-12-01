@@ -1,5 +1,6 @@
 import {MODEL_VERSION,FORECAST_WEIGHTS,FORECAST_MAX,RADAR_MAX,COMBINED_MAX,forecastUrl,parseForecast,riskLevel,riskLabel,radarPoints,combineRadar} from './model.mjs?v=live-radar-1';
 import {estimateHail,isFreshMeshTime} from './hail-mesh.mjs';
+import {countryForPoint,showCountryFlag} from './country.mjs';
 import {drawHailstone} from './hail-grauds.mjs';
 const $=id=>document.getElementById(id);
 const exportButton=$('export');
@@ -18,12 +19,11 @@ let nextRadarRefresh=0;
 let hailEstimate=null,hailRequest=null,forecastIsArchive=false;
 
 function renderHailEstimate(){
- const panel=$('hailEstimate'),estimate=hailEstimate;
- panel.hidden=forecastIsArchive||!estimate||!isFreshMeshTime(estimate.observedAt);
- if(panel.hidden)return;
- $('hailResult').textContent=display(estimate.cm,'cm',1);
- $('hailContext').textContent=estimate.station+' · '+stamp(estimate.observedAt);
- drawHailstone($('hailStone'),estimate.cm);
+ const estimate=!forecastIsArchive&&hailEstimate&&isFreshMeshTime(hailEstimate.observedAt)?hailEstimate:null;
+ $('hailResult').textContent=estimate?display(estimate.cm,'cm',1):'0 cm';
+ $('hailMethod').textContent=estimate?'Eksperimentāla radara aplēse · MESH':'Nav radara aplēses';
+ $('hailContext').textContent=estimate?estimate.station+' · '+stamp(estimate.observedAt):'';
+ drawHailstone($('hailStone'),estimate?.cm??0);
 }
 
 async function loadHailEstimate(loc){
@@ -71,6 +71,7 @@ function choosePlace(loc,recenter=true,userSelected=true){
   selectedSearchName=place.name;
   $('placeSearch').value=selectedSearchName;
  }
+ if(!place.countryCode)void setPointCountry(place);
  updateSearchButton();
  renderFavorites();
  state('searchStatus',`${place.name} · ${coords(place)}`);loadForecast();loadRadar();
@@ -319,15 +320,20 @@ async function loadForecast(run=null){
  }catch(e){if(seq!==forecastSeq)return;state('status',e.name==='AbortError'?'Datu avots neatbildēja laikā. Mēģini vēlreiz.':e.message,'error');$('category').textContent='Prognoze nav pieejama';$('explain').textContent='Atjauno pieprasījumu vai izvēlies citu vietu vai laiku.';$('forecastBreakdownNote').textContent='GFS prognozes dati nav pieejami.';$('scoreEmpty').textContent='GFS prognoze nav pieejama.';if(activeMetric&&!isRadarChart())$('factorEmpty').textContent='GFS prognoze nav pieejama.'}
  finally{clearTimeout(timer);if(seq===forecastSeq){forecastLoading=false;updateSearchButton();$('archiveLoad').disabled=false;updateCombined()}}
 }
-const regionNames=new Intl.DisplayNames(['lv'],{type:'region'});
 function renderResultPlace(loc){
  $('resultTitle').textContent=loc.name;
- const flag=$('resultFlag'),code=loc.countryCode;
- flag.hidden=!code;
- if(!code)return;
- flag.dataset.country=code;
- flag.textContent=code==='LV'?'':String.fromCodePoint(...[...code].map(letter=>0x1F1E6+letter.charCodeAt(0)-65));
- flag.setAttribute('aria-label',regionNames.of(code));
+ showCountryFlag($('resultFlag'),loc.countryCode);
+}
+async function setPointCountry(selectedPlace){
+ try {
+  const code=await countryForPoint(selectedPlace.lat,selectedPlace.lon);
+  if(place!==selectedPlace||!code)return;
+  selectedPlace.countryCode=code;
+  renderResultPlace(selectedPlace);
+  mapModule?.updateMap(selectedPlace,false);
+ } catch {
+  // The neutral flag stays visible if country boundaries cannot be loaded.
+ }
 }
 function updateCombined(){
  const result=combineRadar(radar,forecast);
@@ -576,5 +582,5 @@ $('removeFavorite').onclick=()=>{
  storeFavorites();
 };
 $('backToLive').onclick=()=>loadForecast();$('runDate').max=new Date().toISOString().slice(0,10);$('runDate').value=new Date(Date.now()-86400000).toISOString().slice(0,10);
-import('./map.mjs?v=green-map-1').then(m=>{mapModule=m;m.initializeMap(place,choosePlace)}).catch(()=>{$('map').textContent='Karti nevar ielādēt. Izmanto vietas meklēšanu vai koordinātas.'});
+import('./map.mjs?v=map-flags-1').then(m=>{mapModule=m;m.initializeMap(place,choosePlace)}).catch(()=>{$('map').textContent='Karti nevar ielādēt. Izmanto vietas meklēšanu vai koordinātas.'});
 choosePlace(place,false,false);
