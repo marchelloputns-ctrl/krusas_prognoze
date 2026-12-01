@@ -171,7 +171,7 @@
   <details id="archiveDetails">
     <summary>Arhīvs un krusas novērojumu salīdzinājums</summary>
     <div class="archiveTools">
-      <div><h3>Izvēlies GFS aprēķinu</h3><p class="small">Izvēlies inicializācijas laiku UTC, lai pārbaudītu konkrētā aprēķina 48 stundu prognozi.</p><form id="archiveForm" class="archiveForm"><label>Datums (no 02.04.2026.)<input id="runDate" type="date" min="2026-04-02" required></label><label>Stunda UTC<select id="runHour"><option value="00">00:00</option><option value="06">06:00</option><option value="12">12:00</option><option value="18">18:00</option></select></label><button class="secondary" id="archiveLoad" type="submit">Ielādēt aprēķinu</button></form><button id="backToLive" class="textButton" type="button" hidden>Atgriezties pie aktuālās prognozes</button><p class="tiny">Inicializācija nav publicēšanas laiks. Daļai aprēķinu dati var trūkt. Arhīva vērtējumā pašreizējo radaru neizmanto.</p></div>
+      <div><h3>Izvēlies GFS aprēķinu</h3><p class="small">Izvēlies inicializācijas laiku UTC, lai pārbaudītu konkrētā aprēķina 48 stundu prognozi.</p><form id="archiveForm" class="archiveForm"><label>Datums (no 02.04.2026.)<input id="runDate" type="date" min="2026-04-02" required></label><label>Stunda UTC<select id="runHour"><option value="00">00:00</option><option value="06">06:00</option><option value="12">12:00</option><option value="18">18:00</option></select></label><button class="secondary" id="archiveLoad" type="submit">Ielādēt aprēķinu</button></form><button id="backToLive" class="textButton" type="button" hidden>Atgriezties pie aktuālās prognozes</button><p id="archiveStatus" class="tiny" role="status">Inicializācija nav publicēšanas laiks. Daļai aprēķinu dati var trūkt. Arhīva vērtējumā pašreizējo radaru neizmanto.</p></div>
       <div>
         <h3>Pievieno savu novērojumu</h3>
         <p class="small">Izvēlies vietu kartē un novērojuma stundu grafikā. Tad ievadi novēroto diametru.</p>
@@ -225,5 +225,9 @@
     </div>
   </form>
 </dialog>
-<footer>© 2025–2027 Mārtiņš Ērglis · ZPD “Krusas riska noteikšana ar meteoroloģisko datu palīdzību”</footer>
-</main><script type="module" src="../app.mjs?v=final-layout-1"></script></body></html>
+<footer>© 2025–2027 Mārtiņš Ērglis · ZPD “Krusas riska noteikšana ar meteoroloģisko datu palīdzību”<br>
+  Lapas oriģinālo tekstu, noformējumu un ilustrācijas aizsargā autortiesības. Pārpublicēšanai vajadzīga autora atļauja, izņemot gadījumus, ko paredz likums vai piemērojamā licence. Citējot norādi autoru, darba nosaukumu un avotu.<br>
+  Ārējiem meteoroloģiskajiem datiem, kartēm un bibliotēkām piemēro to tiesību turētāju licences un lietošanas noteikumus. <a href="#sources">Datu avoti</a>.<br>
+  Krusas riska vērtējums un graudu izmēra aplēses ir pētnieciski. Oficiālos laikapstākļu brīdinājumus publicē LVĢMC.
+</footer>
+</main><script type="module" src="../app.mjs?v=archive-stable-1"></script></body></html>
